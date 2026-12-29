@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+.env
+.env.*
+!.env.example
+.DS_Store
+supabase/.temp
+supabase/.branches
+# Tiene datos reales del trabajo: se queda solo en esta compu
+supabase/datos_iniciales.sql

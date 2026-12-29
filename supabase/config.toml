@@ -1,0 +1,13 @@
+project_id = "my-daily"
+
+[auth]
+# Uso personal: el registro queda cerrado. El usuario se crea desde el panel de Supabase.
+enable_signup = false
+
+# Las dos funciones revisan por su cuenta quién las llama:
+# chat valida la sesión de la persona; recordatorio, un secreto.
+[functions.chat]
+verify_jwt = false
+
+[functions.recordatorio]
+verify_jwt = false

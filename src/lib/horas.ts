@@ -1,0 +1,51 @@
+import type { Actividad, Color, Datos, Pendiente, Prioridad, Proyecto } from '../../supabase/functions/_shared/tipos.ts'
+import { diaSemana, minutos, sumarDias } from '../../supabase/functions/_shared/fechas.ts'
+
+export const duracion = (a: Pick<Actividad, 'inicio' | 'fin'>) => (a.inicio && a.fin ? minutos(a.fin) - minutos(a.inicio) : 0)
+export const enRango = <T extends { fecha: string }>(l: T[], desde: string, hasta: string) => l.filter((a) => a.fecha >= desde && a.fecha <= hasta)
+export const totalMin = (l: Actividad[]) => l.reduce((s, a) => s + duracion(a), 0)
+
+/** 150 → «2 h 30 min» */
+export function textoHoras(m: number) {
+  const h = Math.floor(m / 60), r = m % 60
+  return h && r ? `${h} h ${r} min` : r ? `${r} min` : `${h} h`
+}
+/** 150 → «2,5 h» */
+export const horasCortas = (m: number) => `${(Math.round((m / 60) * 10) / 10).toString().replace('.', ',')} h`
+
+export interface FilaProyecto { id: string | null; nombre: string; color: Color | 'ninguno'; minutos: number }
+/** Todos los proyectos, aunque estén en 0. «Sin proyecto» sale solo si tiene horas. */
+export function porProyecto(l: Actividad[], proyectos: Proyecto[]): FilaProyecto[] {
+  const suma = new Map<string | null, number>()
+  const existe = new Set(proyectos.map((p) => p.id))
+  for (const a of l) { const k = a.proyecto_id && existe.has(a.proyecto_id) ? a.proyecto_id : null; suma.set(k, (suma.get(k) ?? 0) + duracion(a)) }
+  const filas: FilaProyecto[] = proyectos.map((p) => ({ id: p.id, nombre: p.nombre, color: p.color, minutos: suma.get(p.id) ?? 0 }))
+  if (suma.get(null)) filas.push({ id: null, nombre: 'Sin proyecto', color: 'ninguno', minutos: suma.get(null)! })
+  return filas.sort((a, b) => b.minutos - a.minutos || Number(!a.id) - Number(!b.id) || a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+export const ordenDia = (a: Actividad, b: Actividad) =>
+  (a.inicio ?? '99') < (b.inicio ?? '99') ? -1 : (a.inicio ?? '99') > (b.inicio ?? '99') ? 1 : a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : 0
+
+const RUEDA: Color[] = ['naranja', 'frambuesa', 'baya', 'lavanda', 'ocre', 'oliva']
+/** Un color distinto por actividad del día; el inicial avanza uno por cada día de la semana. */
+export function coloresDelDia(fecha: string, delDia: Actividad[]): Map<string, Color> {
+  return new Map([...delDia].sort(ordenDia).map((a, i) => [a.id, RUEDA[(diaSemana(fecha) + i) % RUEDA.length]]))
+}
+
+const PESO: Record<Prioridad, number> = { alta: 0, media: 1, baja: 2 }
+export const ordenPendientes = (a: Pendiente, b: Pendiente) =>
+  Number(a.hecho) - Number(b.hecho)
+  || (a.fecha_limite ?? '9999').localeCompare(b.fecha_limite ?? '9999')
+  || (a.prioridad ? PESO[a.prioridad] : 3) - (b.prioridad ? PESO[b.prioridad] : 3)
+  || b.creado.localeCompare(a.creado)
+
+export function cuando(fecha: string, hoy: string) {
+  return fecha < hoy ? 'atrasado' : fecha === hoy ? 'hoy' : fecha === sumarDias(hoy, 1) ? 'mañana' : null
+}
+
+/** Para algo de hoy: desde donde terminó lo último hasta ahora. */
+export function proponerHoras(d: Datos, fecha: string, hoy: string, ahora: string): { inicio: string; fin: string } {
+  const ultimo = fecha === hoy ? d.actividades.filter((a) => a.fecha === hoy && a.fin).map((a) => a.fin!).sort().at(-1) : undefined
+  return ultimo && ultimo < ahora ? { inicio: ultimo, fin: ahora } : { inicio: '', fin: '' }
+}
