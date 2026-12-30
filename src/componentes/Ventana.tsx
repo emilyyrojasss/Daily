@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-export function Ventana({ titulo, alCerrar, children }: { titulo: string; alCerrar: () => void; children: ReactNode }) {
+export function Ventana({ titulo, alCerrar, limpia = false, children }: { titulo: string; alCerrar: () => void; limpia?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId()
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null
@@ -11,7 +11,7 @@ export function Ventana({ titulo, alCerrar, children }: { titulo: string; alCerr
     return () => antes?.focus?.()
   }, [])
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar() }}
+    <dialog ref={ref} className={limpia ? 'limpia' : undefined} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar() }}
       onMouseDown={(e) => { if (e.target === ref.current) alCerrar() }}>
       <div className="ventana">
         <div className="ventana-cabeza">

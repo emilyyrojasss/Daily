@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { ColorProyecto } from '../../supabase/functions/_shared/tipos.ts'
 import { pintura } from '../lib/color.ts'
-import { Icono, type NombreIcono } from './Icono.tsx'
+import { Icono, type NombreIcono, Palomita } from './Icono.tsx'
 
 export interface Opcion { valor: string; nombre: string; color?: ColorProyecto | 'ninguno'; icono?: NombreIcono }
 const ALTO = 48
@@ -51,7 +51,7 @@ export function Desplegable({ valor, opciones, alCambiar, etiqueta, clase = '' }
       </button>
       <ul ref={lista} id={id} popover="auto" role="listbox" aria-label={etiqueta ?? 'Opciones'} className="opciones-lista" onPointerDown={(e) => e.preventDefault()} onClick={(e) => e.preventDefault()}
         onBeforeToggle={(e) => { const abre = e.newState === 'open'; if (abre) { ubicar(); setActiva(actual) } setAbierto(abre) }}>
-        {opciones.map((x, i) => <li key={x.valor} id={`${id}-${i}`} role="option" aria-selected={i === actual} className={i === activa ? 'activa' : undefined} onPointerMove={() => setActiva(i)} onClick={() => escoger(i)}>{marca(x)}<span>{x.nombre}</span>{i === actual && <span aria-hidden="true">✓</span>}</li>)}
+        {opciones.map((x, i) => <li key={x.valor} id={`${id}-${i}`} role="option" aria-selected={i === actual} className={i === activa ? 'activa' : undefined} onPointerMove={() => setActiva(i)} onClick={() => escoger(i)}>{marca(x)}<span>{x.nombre}</span>{i === actual && <span aria-hidden="true"><Palomita t={16} sola /></span>}</li>)}
       </ul>
     </>
   )

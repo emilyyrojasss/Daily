@@ -1,5 +1,5 @@
 import type { Actividad, Bloque, Color, ColorProyecto, Datos, Pendiente, Prioridad, Proyecto } from '../../supabase/functions/_shared/tipos.ts'
-import { diaSemana, minutos, sumarDias } from '../../supabase/functions/_shared/fechas.ts'
+import { aHora, diaSemana, minutos, sumarDias } from '../../supabase/functions/_shared/fechas.ts'
 
 export const duracion = (a: Pick<Actividad, 'inicio' | 'fin'>) => (a.inicio && a.fin ? minutos(a.fin) - minutos(a.inicio) : 0)
 export const enRango = <T extends { fecha: string }>(l: T[], desde: string, hasta: string) => l.filter((a) => a.fecha >= desde && a.fecha <= hasta)
@@ -70,6 +70,14 @@ export function cuando(fecha: string, hoy: string) {
 }
 
 /** Para algo de hoy: desde donde terminó lo último hasta ahora. */
+/** Al tocar «Agregar hora»: una hora de punto de partida, para corregirla en lugar de escribirla desde cero. */
+export function sugerirHoras(d: Datos, fecha: string, hoy: string, ahora: string): { inicio: string; fin: string } {
+  const p = proponerHoras(d, fecha, hoy, ahora)
+  if (p.inicio) return p
+  const ultimo = d.actividades.filter((a) => a.fecha === fecha && a.fin).map((a) => a.fin!).sort().at(-1), m = minutos(ahora)
+  if (fecha === hoy && m >= 60) return { inicio: aHora(m - 60), fin: ahora }
+  return ultimo && ultimo < '22:59' ? { inicio: ultimo, fin: aHora(minutos(ultimo) + 60) } : { inicio: '09:00', fin: '10:00' }
+}
 export function proponerHoras(d: Datos, fecha: string, hoy: string, ahora: string): { inicio: string; fin: string } {
   const ultimo = fecha === hoy ? d.actividades.filter((a) => a.fecha === hoy && a.fin).map((a) => a.fin!).sort().at(-1) : undefined
   return ultimo && ultimo < ahora ? { inicio: ultimo, fin: ahora } : { inicio: '', fin: '' }

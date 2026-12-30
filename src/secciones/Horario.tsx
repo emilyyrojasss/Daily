@@ -1,3 +1,4 @@
+import { Palomita } from '../componentes/Icono.tsx'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { aHora, diaSemana, minutos } from '../../supabase/functions/_shared/fechas.ts'
 import { NOMBRES_TONO, TONOS, type Bloque, type ColorProyecto, type Datos, type Tono } from '../../supabase/functions/_shared/tipos.ts'
@@ -135,7 +136,7 @@ function FormBloque({ valor, alCerrar, reabrir }: { valor: Valor; alCerrar: () =
           {todo.espacios.map((e) => <label key={e.id} className="opcion"><input type="radio" name="espacio" checked={v.espacio === e.id} onChange={() => poner({ espacio: e.id })} /><span>{e.nombre}</span></label>)}
         </div></fieldset>
         <fieldset><legend>Color</legend><div className="opciones tonos">
-          {NOMBRES_TONO.map((c) => <label key={c} className="opcion color" title={nombreTono(c)}><input type="radio" name="color" aria-label={nombreTono(c)} checked={colorDe(v) === c} onChange={() => poner({ color: c })} /><span style={pintar(c)}>{colorDe(v) === c ? '✓' : ''}</span></label>)}
+          {NOMBRES_TONO.map((c) => <label key={c} className="opcion color" title={nombreTono(c)}><input type="radio" name="color" aria-label={nombreTono(c)} checked={colorDe(v) === c} onChange={() => poner({ color: c })} /><span style={pintar(c)}>{colorDe(v) === c && <Palomita t={18} sola />}</span></label>)}
         </div></fieldset>
         <fieldset><legend>Días</legend><div className="opciones dias">
           {DIAS.map((d, i) => <label key={d} className="opcion" title={d}><input type="checkbox" aria-label={d} checked={v.dias.includes(i)} onChange={(e) => poner({ dias: e.target.checked ? [...v.dias, i].sort() : v.dias.filter((x) => x !== i) })} /><span>{LETRAS[i]}</span></label>)}

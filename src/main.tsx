@@ -4,12 +4,18 @@ import './estilos/base.css'
 import './estilos/app.css'
 import { App } from './App.tsx'
 import { Almacen, useDatos, useErrorDatos } from './datos/almacen.ts'
-import { origenPrueba } from './datos/prueba.ts'
+import { cambiosParaPasar } from './datos/pasar.ts'
+import { leerLocal, origenPrueba } from './datos/prueba.ts'
 import { origenSupabase, supabase } from './datos/supabase.ts'
+import { Pasar } from './secciones/Pasar.tsx'
 import { Cerrada, Sesion } from './secciones/Sesion.tsx'
 
 function ConDatos({ almacen }: { almacen: Almacen }) {
   const datos = useDatos(almacen), error = useErrorDatos(almacen)
+  const [luego, setLuego] = useState(false)
+  // Con cuenta, y si aquí quedó algo del modo de prueba, se ofrece pasarlo mientras la cuenta esté vacía.
+  const local = supabase && datos && !luego ? leerLocal() : null, cambios = local && datos ? cambiosParaPasar(local, datos) : []
+  if (local && cambios.length) return <Pasar local={local} cambios={cambios} guardar={almacen.guardar} seguir={() => setLuego(true)} />
   if (datos) return <App almacen={almacen} datos={datos} />
   return (
     <main className="sesion">

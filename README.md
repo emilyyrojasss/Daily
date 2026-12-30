@@ -31,6 +31,14 @@ Para revisar el código: `npm test`, `npm run tipos` y `npm run build`.
 
 Nunca pongás la *secret key* ni la contraseña de la base de datos en este proyecto.
 
+### Entrar con Google
+
+1. En [Google Cloud](https://console.cloud.google.com/auth/clients) creá un cliente OAuth de tipo **Web application**. En **Authorized redirect URIs** poné `https://TU-PROYECTO.supabase.co/auth/v1/callback`.
+2. En Supabase, **Authentication > Sign In / Providers > Google**: activalo y pegá ahí el Client ID y el Client Secret. El secreto nunca va en el código.
+3. El registro sigue cerrado: solo entra la cuenta de Google con el mismo correo de un usuario que ya existe. El botón aparece solo en la web cuando Google queda activado.
+
+Después de esto no corrás `supabase config push` sin revisar: `config.toml` no incluye Google y lo podría apagar.
+
 ## 2. Chat con Claude (opcional)
 
 El botón del micrófono ya sirve sin esto: pasa la voz a texto con el navegador y divide el texto en tareas dentro de la app, sin IA ni costo. En Chrome, el audio pasa por el servicio de voz de Google. El chat con Claude lo reemplaza si ponés `VITE_CHAT=si` en `.env.local` y en el hosting, además de estos pasos:
@@ -94,4 +102,14 @@ El PDF usa Passion One y Figtree porque Adobe Fonts no entrega los archivos de s
 
 ## Mi horario
 
-En Inicio está el horario semanal: lo que se repite todas las semanas, de los tres espacios juntos. Es un plan, así que no suma horas en la bitácora ni en los reportes. Se guarda en la tabla `horario`.
+**Agenda > Calendario** muestra lo agendado, los pendientes con fecha y lo hecho. **Bitácora > Calendario** es el mismo, pero solo con lo hecho.
+
+En **Agenda > Mi semana** está el horario semanal: lo que se repite todas las semanas, de los tres espacios juntos. Es un plan, así que no suma horas en la bitácora ni en los reportes. Se guarda en la tabla `horario`.
+
+## Mi perfil
+
+Trae una frase distinta cada día. Están en `src/lib/animo.ts`: no usan IA y se pueden cambiar ahí.
+
+## Finanzas
+
+La sección es para metas, no para anotar cada gasto. Cada 4 del mes se exportan los movimientos (CSV, o copiados y pegados) y se suben en **Finanzas > Subir movimientos**. Se leen en el navegador, se ordenan por categoría y se comparan con los topes. No guardés esos archivos dentro del repositorio: `.gitignore` excluye `*.csv`, `*.xls` y `*.xlsx` por seguridad.

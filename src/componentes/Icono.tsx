@@ -37,3 +37,9 @@ export function Icono({ nombre, t = 22 }: { nombre: NombreIcono; t?: number }) {
     </svg>
   )
 }
+
+const PALOMITA = 'M8.31 11.46L10.63 13.71L15.72 8.03A1.45 1.45 0 0 1 17.88 9.97L11.78 16.77A1.45 1.45 0 0 1 9.69 16.84L6.29 13.54A1.45 1.45 0 0 1 8.31 11.46z'
+/** Lo hecho: un círculo relleno con la palomita recortada, que deja ver el color de atrás. `sola` es sin círculo. */
+export const Palomita = ({ t, sola }: { t: number; sola?: boolean }) => (
+  <svg className="palomita" width={t} height={t} viewBox={sola ? '5 5 14 14' : '0 0 24 24'} aria-hidden="true"><path d={sola ? PALOMITA : c(12, 12, 12) + PALOMITA} fill="currentColor" fillRule="evenodd" /></svg>
+)

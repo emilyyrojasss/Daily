@@ -12,3 +12,8 @@ supabase/datos_iniciales.sql
 
 # Datos personales: nunca se suben.
 privado/
+
+# Movimientos exportados: son privados
+*.csv
+*.xls
+*.xlsx

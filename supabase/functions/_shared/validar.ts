@@ -1,5 +1,5 @@
 import { esFecha, esHora } from './fechas.ts'
-import { ICONOS_ESPACIO, NOMBRES_COLOR, NOMBRES_TONO, type Actividad, type Bloque, type Color, type Datos, type Espacio, type EspacioDato, type Pendiente, type Proyecto } from './tipos.ts'
+import { ICONOS_ESPACIO, NOMBRES_COLOR, NOMBRES_TONO, type Actividad, type Ahorro, type Bloque, type Color, type Datos, type Espacio, type EspacioDato, type Evento, type Habito, type Meta, type Movimiento, type Pendiente, type Perfil, type Proyecto } from './tipos.ts'
 
 /** Error con un mensaje pensado para mostrarse tal cual. */
 export class ErrorSimple extends Error {}
@@ -80,4 +80,50 @@ export function colorLibre(proyectos: Pick<Proyecto, 'color'>[]): Color {
   const orden: Color[] = ['lavanda', 'frambuesa', 'naranja', 'baya', 'ocre', 'oliva']
   const usos = (c: Color) => proyectos.filter((p) => p.color === c).length
   return orden.reduce((mejor, c) => (usos(c) < usos(mejor) ? c : mejor))
+}
+
+const texto = (t: string, vacio: string, max: number) => { const x = t.trim(); if (!x) falla(vacio); if (x.length > max) falla(`Puede tener hasta ${max} caracteres.`); return x }
+const MONTO_MAX = 1e12
+const monto = (n: number, m: string) => { if (!Number.isFinite(n) || n <= 0 || n >= MONTO_MAX) falla(m); return Math.round(n * 100) / 100 }
+
+export function validarEvento(e: Evento): Evento {
+  const titulo = texto(e.titulo, 'Escribí qué vas a agendar.', 200), inicio = e.inicio || null, fin = e.fin || null
+  if (!NOMBRES_COLOR.includes(e.color)) falla('Elegí un color de la lista.')
+  if (!esFecha(e.fecha)) falla('Elegí una fecha válida.')
+  if (fin && !inicio) falla('Poné también la hora en que empieza.')
+  if ((inicio && !esHora(inicio)) || (fin && !esHora(fin))) falla('Revisá las horas: alguna no es válida.')
+  if (inicio && fin && fin <= inicio) falla('La hora de «Hasta» tiene que ser después de «Desde».')
+  if (e.nota.length > 5000) falla('La nota es muy larga: puede tener hasta 5000 caracteres.')
+  return { ...e, titulo, inicio, fin, repite: e.repite || null, nota: e.nota.trim() }
+}
+export function validarHabito(h: Habito): Habito {
+  colorValido(h.color)
+  return { ...h, nombre: texto(h.nombre, 'Escribí el hábito.', 60), hechos: [...new Set(h.hechos)].filter(esFecha).sort() }
+}
+export function validarMeta(m: Meta): Meta {
+  const t = texto(m.texto, 'Escribí la meta.', 200)
+  if (!esFecha(`${m.mes}-01`)) falla('Ese mes no es válido.')
+  if (m.objetivo === null) return { ...m, texto: t, avance: 0 }
+  const objetivo = monto(m.objetivo, 'La cantidad tiene que ser un número mayor que cero.')
+  if (!Number.isFinite(m.avance) || m.avance < 0 || m.avance >= MONTO_MAX) falla('Revisá cuánto llevás: tiene que ser un número.')
+  return { ...m, texto: t, objetivo, hecha: m.avance >= objetivo }
+}
+export const validarMonto = (n: number) => monto(n, 'Escribí el monto, por ejemplo 12 500.')
+export function validarMovimiento(m: Movimiento): Movimiento {
+  if (!esFecha(m.fecha)) falla('Elegí una fecha válida.')
+  if (m.detalle.trim().length > 200) falla('El detalle puede tener hasta 200 caracteres.')
+  return { ...m, monto: monto(m.monto, 'Escribí el monto, por ejemplo 12 500.'), categoria: texto(m.categoria, 'Elegí una categoría.', 40), detalle: m.detalle.trim() }
+}
+export function validarAhorro(a: Ahorro): Ahorro {
+  const nombre = texto(a.nombre, 'Escribí para qué estás ahorrando.', 80)
+  if (!Number.isFinite(a.ahorrado) || a.ahorrado < 0 || a.ahorrado >= MONTO_MAX) falla('Revisá cuánto llevás: tiene que ser un número.')
+  if (a.fecha_meta && !esFecha(a.fecha_meta)) falla('Elegí una fecha válida.')
+  return { ...a, nombre, objetivo: monto(a.objetivo, 'Escribí cuánto querés juntar.'), fecha_meta: a.fecha_meta || null }
+}
+export function validarPerfil(p: Perfil): Perfil {
+  const nombre = p.nombre.trim()
+  if (nombre.length > 40) falla('El nombre puede tener hasta 40 caracteres.')
+  if (p.presupuesto !== null) monto(p.presupuesto, 'El presupuesto tiene que ser un número mayor que cero.')
+  for (const t of Object.values(p.topes ?? {})) monto(t, 'El tope tiene que ser un número mayor que cero.')
+  return { ...p, nombre }
 }

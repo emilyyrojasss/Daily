@@ -4,7 +4,8 @@ import type { Cambio, Color, Pendiente, Prioridad } from '../../supabase/functio
 import { validarPendiente } from '../../supabase/functions/_shared/validar.ts'
 import { CampoProyecto, resolverProyecto, type ValorProyecto } from '../componentes/CampoProyecto.tsx'
 import { Desplegable } from '../componentes/Desplegable.tsx'
-import { Icono, type NombreIcono } from '../componentes/Icono.tsx'
+import { Icono, type NombreIcono, Palomita } from '../componentes/Icono.tsx'
+import { CampoFecha } from '../componentes/CampoFecha.tsx'
 import { Ventana } from '../componentes/Ventana.tsx'
 import { explicar } from '../datos/errores.ts'
 import { pintura } from '../lib/color.ts'
@@ -30,7 +31,7 @@ export function FilaPendiente({ p, children }: { p: Pendiente; children?: ReactN
   const pr = datos.proyectos.find((x) => x.id === p.proyecto_id), detalle = detallePendiente(p, pr?.nombre, hoy)
   return (
     <li className={p.hecho ? 'hecho' : undefined}>
-      <button className="marca" role="checkbox" aria-checked={p.hecho} aria-label={`Marcar como listo: ${p.texto}`} onClick={() => void marcar(p)}><span>{p.hecho ? '✓' : ''}</span></button>
+      <button className="marca" role="checkbox" aria-checked={p.hecho} aria-label={`Marcar como listo: ${p.texto}`} onClick={() => void marcar(p)}><span>{p.hecho && <Palomita t={24} />}</span></button>
       <button className="pendiente-texto" onClick={() => verPendiente(p.id)} aria-label={`Editar: ${p.texto}${detalle ? `, ${detalle}` : ''}`}>
         <span>{p.texto}</span>{detalle && <span className="chico">{pr && <i className={`punto mini-punto c-${pr.color}`} style={pintura(pr.color)} aria-hidden="true" />}{detalle}</span>}
       </button>
@@ -99,7 +100,7 @@ export function TableroPendientes() {
 }
 
 export function FormPendiente({ pendiente: p, alCerrar }: { pendiente: Pendiente; alCerrar: () => void }) {
-  const { datos, guardar, intentar, avisar } = useApp()
+  const { datos, hoy, guardar, intentar, avisar } = useApp()
   const [v, setV] = useState({ texto: p.texto, fecha_limite: p.fecha_limite ?? '', prioridad: (p.prioridad ?? '') as Prioridad | '' })
   const [proyecto, setProyecto] = useState<ValorProyecto>({ id: p.proyecto_id, nuevo: null })
   const [error, setError] = useState(''), [ocupado, setOcupado] = useState(false)
@@ -125,18 +126,18 @@ export function FormPendiente({ pendiente: p, alCerrar }: { pendiente: Pendiente
     avisar({ mensaje: 'Cronómetro andando.' })
   })
   return (
-    <Ventana titulo="Editar pendiente" alCerrar={() => { if (error) alCerrar(); else void guardarTodo() }}>
+    <Ventana titulo="Editar pendiente" alCerrar={() => { if (error) alCerrar(); else void guardarTodo() }} limpia>
       <form className="ventana sin-margen" noValidate onSubmit={(e) => { e.preventDefault(); void guardarTodo() }}>
-        <input className="form-titulo" aria-label="Pendiente" placeholder="¿Qué tenés que hacer?" data-foco maxLength={200} value={v.texto} onChange={(e) => { setV({ ...v, texto: e.target.value }); setError('') }} />
-        <div className="renglones">
-          <CampoProyecto clase="renglon" valor={proyecto} alCambiar={(x) => { setProyecto(x); setError('') }} />
-          <label className="renglon"><span>Fecha límite</span><input type="date" value={v.fecha_limite} onChange={(e) => { setV({ ...v, fecha_limite: e.target.value }); setError('') }} /></label>
-          <label className="renglon"><span>Prioridad</span><Desplegable etiqueta="Prioridad" valor={v.prioridad} alCambiar={(x) => setV({ ...v, prioridad: x as Prioridad | '' })} opciones={[{ valor: '', nombre: 'Sin prioridad' }, { valor: 'alta', nombre: 'Alta' }, { valor: 'media', nombre: 'Media' }, { valor: 'baja', nombre: 'Baja' }]} /></label>
+        <div className="form-texto"><input className="form-titulo" aria-label="Pendiente" placeholder="¿Qué tenés que hacer?" data-foco maxLength={200} value={v.texto} onChange={(e) => { setV({ ...v, texto: e.target.value }); setError('') }} /></div>
+        <div className="casillas">
+          <CampoProyecto clase="casilla" oculta valor={proyecto} alCambiar={(x) => { setProyecto(x); setError('') }} />
+          <div className="casilla"><Desplegable etiqueta="Prioridad" valor={v.prioridad} alCambiar={(x) => setV({ ...v, prioridad: x as Prioridad | '' })} opciones={[['', 'Sin prioridad'], ['alta', 'Prioridad alta'], ['media', 'Prioridad media'], ['baja', 'Prioridad baja']].map(([valor, nombre]) => ({ valor, nombre, icono: 'estrella' as const }))} /></div>
+          <CampoFecha etiqueta="Fecha límite" vacia="Sin fecha" hoy={hoy} valor={v.fecha_limite} alCambiar={(f) => { setV({ ...v, fecha_limite: f }); setError('') }} />
+          {!p.hecho && <button type="button" className="casilla" disabled={ocupado || !!datos.cronometro} title={datos.cronometro ? 'Ya hay un cronómetro andando' : undefined} onClick={empezar}><Icono nombre="empezar" t={20} /><span>Empezar ahora</span></button>}
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="pie">
           <button className="boton" disabled={ocupado}>Guardar</button>
-          {!p.hecho && <button type="button" className="boton naranja" disabled={ocupado || !!datos.cronometro} title={datos.cronometro ? 'Ya hay un cronómetro andando' : undefined} onClick={empezar}>Empezar cronómetro</button>}
           <button type="button" className="enlace derecha" onClick={async () => { if (await intentar([{ tabla: 'pendientes', antes: p, despues: null }], 'Pendiente eliminado.')) alCerrar() }}>Eliminar</button>
         </div>
       </form>

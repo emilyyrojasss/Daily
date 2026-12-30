@@ -123,3 +123,30 @@ test('espacios: cada cuenta empieza con tres, se crean y se eliminan con lo suyo
   expect(await cuenta('espacios')).toBe(3)
   await db.exec(`reset role; delete from auth.users where email = 'c@x.com'`)
 })
+
+test('perfil: agenda, hábitos y finanzas se guardan, se cambian y son de cada persona', async () => {
+  const uno = (tabla: string, despues: object | null, antes: object | null = null) => guardar([{ tabla, antes, despues }])
+  const id = B, e = { id, titulo: 'Dentista', color: 'oliva', fecha: '2027-01-05', inicio: '09:00', fin: null, repite: 'mes', nota: '' }
+  const h = { id, nombre: 'Agua', color: '#1A73E8', hechos: ['2026-12-28'] }, m = { id, mes: '2027-01', texto: 'Leer', objetivo: null, avance: 0, hecha: false }
+  const g = { id, tipo: 'gasto', monto: 1250.5, categoria: 'Comida', detalle: '', fecha: '2026-12-28' }, s = { id, nombre: 'Viaje', objetivo: 500, ahorrado: 0, fecha_meta: null }
+  await como(A)
+  await expect(uno('eventos', { ...e, inicio: null, fin: '10:00' })).rejects.toThrow()
+  await expect(uno('metas', { ...m, mes: '2027-13' })).rejects.toThrow()
+  await expect(uno('movimientos', { ...g, monto: 0 })).rejects.toThrow()
+  await guardar([['eventos', e], ['habitos', h], ['metas', m], ['movimientos', g], ['ahorros', s]].map(([tabla, despues]) => ({ tabla, antes: null, despues })))
+  await uno('habitos', { ...h, hechos: [...h.hechos, '2026-12-29'] }, h)
+  expect((await db.query('select nombre, cardinality(hechos) n, user_id from public.habitos')).rows).toEqual([{ nombre: 'Agua', n: 2, user_id: A }])
+  await uno('perfil', { nombre: 'Ana', moneda: 'CRC', presupuesto: null })
+  await uno('perfil', { nombre: 'Ana', moneda: 'USD', presupuesto: 900, topes: { Comida: 80000 } }) // desde otra computadora
+  expect((await db.query('select moneda, topes from public.perfil')).rows).toEqual([{ moneda: 'USD', topes: { Comida: 80000 } }])
+  // Lo nuevo y lo de antes, en el mismo grupo: si uno falla no entra ninguno.
+  await expect(guardar([{ tabla: 'metas', antes: m, despues: null }, { tabla: 'pendientes', antes: null, despues: { id, texto: '', hecho: false } }])).rejects.toThrow()
+  await como(B)
+  for (const t of ['eventos', 'habitos', 'metas', 'movimientos', 'ahorros', 'perfil']) expect(await cuenta(t)).toBe(0)
+  await expect(uno('metas', null, m)).rejects.toThrow(/ya cambió/)
+  await uno('perfil', null, {})
+  await como(A)
+  expect([await cuenta('metas'), await cuenta('perfil')]).toEqual([1, 1])
+  await guardar(['eventos', 'habitos', 'metas', 'movimientos', 'ahorros'].map((tabla) => ({ tabla, antes: { id }, despues: null })))
+  expect(await cuenta('eventos')).toBe(0)
+})

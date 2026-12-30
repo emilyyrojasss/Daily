@@ -22,10 +22,10 @@ export function CampoProyecto({ valor, alCambiar, etiqueta = 'Proyecto', oculta 
       <label className={clase}>
         <span className={oculta ? 'solo-lector' : undefined}>{etiqueta}</span>
         <Desplegable etiqueta={etiqueta} valor={valor.nuevo !== null ? '+' : existe ? valor.id! : ''} alCambiar={(x) => alCambiar(x === '+' ? { id: null, nuevo: '' } : { id: x || null, nuevo: null })}
-          opciones={[{ valor: '', nombre: 'Sin proyecto' }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color })), { valor: '+', nombre: 'Nuevo proyecto…' }]} />
+          opciones={[{ valor: '', nombre: 'Sin proyecto', ...(clase === 'casilla' && { icono: 'proyectos' as const }) }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color })), { valor: '+', nombre: 'Nuevo proyecto…' }]} />
       </label>
       {valor.nuevo !== null && (
-        <label className={clase}>
+        <label className={`${clase} nuevo`}>
           <span className={oculta ? 'solo-lector' : undefined}>Nombre del proyecto nuevo</span>
           <input autoFocus maxLength={60} placeholder="Nombre del proyecto" value={valor.nuevo} onChange={(e) => alCambiar({ id: null, nuevo: e.target.value })} />
         </label>

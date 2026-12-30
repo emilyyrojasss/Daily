@@ -1,5 +1,6 @@
 import { createContext, use } from 'react'
-import type { Actividad, Cambio, Datos, Espacio, EspacioDato } from '../../supabase/functions/_shared/tipos.ts'
+import type { Actividad, Cambio, Datos, Espacio, EspacioDato, Evento } from '../../supabase/functions/_shared/tipos.ts'
+import type { Forma } from '../secciones/FormPlan.tsx'
 
 export interface Aviso { mensaje: string; accion?: string; alTocar?: () => void }
 /** Lo que se pasa al formulario de actividad. */
@@ -7,6 +8,8 @@ export interface Borrador extends Partial<Omit<Actividad, 'id' | 'creado'>> {
   original?: Actividad
   /** Si se guarda, también se borra el cronómetro. */
   deCronometro?: boolean
+  /** Si se guarda, se quita de la agenda. */
+  deEvento?: Evento
   aviso?: string
   nuevoProyecto?: string | null
   /** Lo que ya traía escrito al reabrirse después de cerrarlo sin guardar. */
@@ -32,6 +35,8 @@ export interface Contexto {
   anotar: (b?: Borrador) => void
   /** Abre el chat y le manda este texto. */
   verPendiente: (id: string) => void
+  /** Abre el formulario de algo del perfil: evento, hábito, meta, movimiento… */
+  planear: (f: Forma) => void
   irA: (fecha: string, modo?: 'dia' | 'semana' | 'mes') => void
 }
 export const ContextoApp = createContext<Contexto>(null!)

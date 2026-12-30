@@ -1,4 +1,4 @@
-import { ESPACIOS_INICIALES } from '../supabase/functions/_shared/tipos.ts'
+import { ESPACIOS_INICIALES, PLAN_VACIO } from '../supabase/functions/_shared/tipos.ts'
 import { validarBloque } from '../supabase/functions/_shared/validar.ts'
 import type { Bloque } from '../supabase/functions/_shared/tipos.ts'
 import { ahoraYSigue, minutosHorario, tituloCorto } from '../src/lib/horas.ts'
@@ -9,14 +9,14 @@ import * as f from '../supabase/functions/_shared/fechas.ts'
 import { validarActividad, validarProyecto, validarEspacio } from '../supabase/functions/_shared/validar.ts'
 import { terminar, textoTiempo } from '../src/lib/cronometro.ts'
 import { codigoDe, leerCodigo, letraSobre } from '../src/lib/color.ts'
-import { coloresDelDia, enRango, porProyecto, proponerHoras, textoHoras, totalMin } from '../src/lib/horas.ts'
+import { coloresDelDia, enRango, porProyecto, proponerHoras, sugerirHoras, textoHoras, totalMin } from '../src/lib/horas.ts'
 import { ubicar } from '../src/lib/traslapes.ts'
 
 let n = 0
 const act = (inicio: string | null, fin: string | null, x: Partial<Actividad> = {}): Actividad =>
   ({ id: `a${++n}`, espacio: 'trabajo', titulo: 't', proyecto_id: null, fecha: '2026-12-28', inicio, fin, nota: '', estado: 'listo', creado: String(n).padStart(4, '0'), ...x })
 const P = { id: 'p', espacio: 'trabajo' as const, nombre: 'Uno', color: 'baya' as const, creado: '' }
-const datos = (x: Partial<Datos> = {}): Datos => ({ proyectos: [P], actividades: [], pendientes: [], cronometro: null, horario: [], espacios: ESPACIOS_INICIALES, ...x })
+const datos = (x: Partial<Datos> = {}): Datos => ({ proyectos: [P], actividades: [], pendientes: [], cronometro: null, horario: [], espacios: ESPACIOS_INICIALES, ...PLAN_VACIO, ...x })
 
 test('horas: suma, texto, proyectos en cero y sin proyecto', () => {
   const l = [act('09:00', '12:00', { proyecto_id: 'p' }), act('13:15', '14:00'), act(null, null)]
@@ -153,4 +153,11 @@ test('eliminar un espacio se lleva lo suyo y se puede deshacer', () => {
   const v = aplicarCambios(q, invertir(c)); expect([v.espacios.length, v.proyectos.length, v.actividades.length, v.cronometro]).toEqual([2, 2, 2, d.cronometro])
   expect(() => validarEspacio({ ...e, nombre: ' trabajo ' }, d.espacios)).toThrow(/Ya tenés/)
   expect(() => validarProyecto({ ...P, id: 'n', nombre: 'N', espacio: 'no' }, d)).toThrow(/ya no existe/)
+})
+
+test('«Agregar hora» propone un punto de partida', () => {
+  const d = datos({ actividades: [{ ...act('09:00', '11:00'), fecha: '2026-12-28' }] })
+  expect(sugerirHoras(d, '2026-12-28', '2026-12-29', '15:00')).toEqual({ inicio: '11:00', fin: '12:00' })
+  expect(sugerirHoras(d, '2026-12-29', '2026-12-29', '15:00')).toEqual({ inicio: '14:00', fin: '15:00' })
+  expect(sugerirHoras(d, '2026-12-20', '2026-12-29', '15:00')).toEqual({ inicio: '09:00', fin: '10:00' })
 })

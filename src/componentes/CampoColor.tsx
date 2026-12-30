@@ -1,3 +1,4 @@
+import { Palomita } from './Icono.tsx'
 import { NOMBRES_TONO, TONOS } from '../../supabase/functions/_shared/tipos.ts'
 import { codigoDe, leerCodigo, letraSobre } from '../lib/color.ts'
 
@@ -7,7 +8,7 @@ export function CampoColor({ codigo, alCambiar }: { codigo: string; alCambiar: (
   return (
     <>
       <fieldset><legend>Color</legend><div className="opciones tonos">
-        {NOMBRES_TONO.map((t) => <label key={t} className="opcion color" title={t.replace('-', ' ')}><input type="radio" name="color" aria-label={t.replace('-', ' ')} checked={elegido === TONOS[t]} onChange={() => alCambiar(TONOS[t])} /><span style={{ background: TONOS[t], color: letraSobre(TONOS[t]) }}>{elegido === TONOS[t] ? '✓' : ''}</span></label>)}
+        {NOMBRES_TONO.map((t) => <label key={t} className="opcion color" title={t.replace('-', ' ')}><input type="radio" name="color" aria-label={t.replace('-', ' ')} checked={elegido === TONOS[t]} onChange={() => alCambiar(TONOS[t])} /><span style={{ background: TONOS[t], color: letraSobre(TONOS[t]) }}>{elegido === TONOS[t] && <Palomita t={18} sola />}</span></label>)}
       </div></fieldset>
       <div className="codigo-color">
         <input type="color" aria-label="Escoger otro color" title="Escoger otro color" value={(elegido ?? '#000000').toLowerCase()} onChange={(e) => alCambiar(e.target.value.toUpperCase())} />

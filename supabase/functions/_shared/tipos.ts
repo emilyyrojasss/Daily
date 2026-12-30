@@ -82,6 +82,17 @@ export interface Bloque {
   creado: string
 }
 
+/** Algo agendado. Es de la persona, no de un espacio. Con `repite`, `fecha` es la primera vez. */
+export interface Evento { id: string; titulo: string; color: Color; fecha: string; inicio: string | null; fin: string | null; repite: 'semana' | 'mes' | 'anio' | null; nota: string; creado: string }
+export interface Habito { id: string; nombre: string; color: ColorProyecto; hechos: string[]; creado: string }
+/** Con `objetivo` se mide con un número; sin él, solo se marca. */
+export interface Meta { id: string; mes: string; texto: string; objetivo: number | null; avance: number; hecha: boolean; creado: string }
+export interface Movimiento { id: string; tipo: 'gasto' | 'ingreso'; monto: number; categoria: string; detalle: string; fecha: string; creado: string }
+export interface Ahorro { id: string; nombre: string; objetivo: number; ahorrado: number; fecha_meta: string | null; creado: string }
+export type Moneda = 'CRC' | 'USD'
+/** Uno por persona. `topes`: lo máximo al mes en cada categoría. */
+export interface Perfil { nombre: string; moneda: Moneda; presupuesto: number | null; topes?: Record<string, number> }
+
 export interface Datos {
   espacios: EspacioDato[]
   proyectos: Proyecto[]
@@ -89,7 +100,14 @@ export interface Datos {
   pendientes: Pendiente[]
   cronometro: Cronometro | null
   horario: Bloque[]
+  eventos: Evento[]
+  habitos: Habito[]
+  metas: Meta[]
+  movimientos: Movimiento[]
+  ahorros: Ahorro[]
+  perfil: Perfil | null
 }
+export const PLAN_VACIO = { eventos: [], habitos: [], metas: [], movimientos: [], ahorros: [], perfil: null } satisfies Partial<Datos>
 
 /** Un cambio: sin `antes` crea, sin `despues` elimina, con los dos edita. */
 export type Cambio =
@@ -98,4 +116,10 @@ export type Cambio =
   | { tabla: 'actividades'; antes: Actividad | null; despues: Actividad | null }
   | { tabla: 'pendientes'; antes: Pendiente | null; despues: Pendiente | null }
   | { tabla: 'horario'; antes: Bloque | null; despues: Bloque | null }
+  | { tabla: 'eventos'; antes: Evento | null; despues: Evento | null }
+  | { tabla: 'habitos'; antes: Habito | null; despues: Habito | null }
+  | { tabla: 'metas'; antes: Meta | null; despues: Meta | null }
+  | { tabla: 'movimientos'; antes: Movimiento | null; despues: Movimiento | null }
+  | { tabla: 'ahorros'; antes: Ahorro | null; despues: Ahorro | null }
+  | { tabla: 'perfil'; antes: Perfil | null; despues: Perfil | null }
   | { tabla: 'cronometro'; antes: Cronometro | null; despues: Cronometro | null }

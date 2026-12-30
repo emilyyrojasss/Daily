@@ -98,3 +98,5 @@ dialog[open] { animation: hoja .4s var(--suave); }
 /* En celular las ventanas suben desde abajo, como hojas. */
 @media (max-width: 699px) { dialog { width: 100%; margin: auto 0 0; max-height: calc(100dvh - 40px); border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+:root { color-scheme: only light; }

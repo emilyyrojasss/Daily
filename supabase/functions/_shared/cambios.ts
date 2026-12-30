@@ -5,6 +5,7 @@ export function aplicarCambios(datos: Datos, cambios: Cambio[]): Datos {
   let d = datos
   for (const c of cambios) {
     if (c.tabla === 'cronometro') { d = { ...d, cronometro: c.despues }; continue }
+    if (c.tabla === 'perfil') { d = { ...d, perfil: c.despues }; continue }
     const id = (c.despues ?? c.antes)!.id
     const lista = d[c.tabla] as { id: string }[]
     const nueva = !c.despues ? lista.filter((x) => x.id !== id)
@@ -15,14 +16,12 @@ export function aplicarCambios(datos: Datos, cambios: Cambio[]): Datos {
   return d
 }
 
-/** Solo lo de un espacio. El cronómetro y el horario son de todos, así que siempre van. */
+/** Solo lo de un espacio. El cronómetro, el horario y lo del perfil son de todos, así que siempre van. */
 export const soloEspacio = (d: Datos, e: Espacio): Datos => ({
-  espacios: d.espacios,
+  ...d,
   proyectos: d.proyectos.filter((x) => x.espacio === e),
   actividades: d.actividades.filter((x) => x.espacio === e),
   pendientes: d.pendientes.filter((x) => x.espacio === e),
-  cronometro: d.cronometro,
-  horario: d.horario,
 })
 
 /** Los cambios contrarios, en orden inverso: sirve para «Deshacer». */
