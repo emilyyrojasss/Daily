@@ -84,3 +84,8 @@ Correos`
     ['29', '13:00-13:15', 'Presentación (borrador)', 'listo', 'Portada, índice y cierre.'], ['29', '', 'Orden del estudio', 'listo', 'Estantes y cajas.'], ['29', '', 'Correos', 'listo', '']])
   expect(ver('Lunes\nDiseñé los posts. Revisé la app. Contesté correos.')).toHaveLength(3)
 })
+test('si solo se nombra un proyecto, lo demás va ahí y se avisa', () => {
+  const v = (t: string) => dividir(t, HOY, P).map((x) => [x.proyecto_id, x.supuesto ?? false])
+  expect(v('9:00 - 10:00 Portadas de Vibinet\n10:00 - 11:00 Correos\n11:00 - 12:00 Fotos')).toEqual([['Vibinet', false], ['Vibinet', true], ['Vibinet', true]])
+  expect(v('9:00 - 10:00 Portadas de Vibinet\n10:00 - 11:00 Correos\n11:00 - 12:00 Fotos de Kiriux')[1]).toEqual([null, false])
+})

@@ -2,7 +2,7 @@ import { aHora, diaSemana, mayuscula, sumarDias } from '../../supabase/functions
 import type { Estado, Proyecto } from '../../supabase/functions/_shared/tipos.ts'
 
 /** Una tarea sacada de lo que se contó, todavía sin guardar. */
-export interface Tarea { tipo: 'actividad' | 'pendiente'; titulo: string; proyecto_id: string | null; fecha: string | null; inicio: string; fin: string; estado: Estado; nota: string; aprox?: boolean }
+export interface Tarea { tipo: 'actividad' | 'pendiente'; titulo: string; proyecto_id: string | null; fecha: string | null; inicio: string; fin: string; estado: Estado; nota: string; aprox?: boolean; /** No dijo el proyecto: se le puso el único que se nombró. */ supuesto?: boolean }
 
 const NUMEROS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce']
 const DIAS = ['lunes', 'martes', 'mi[eé]rcoles', 'jueves', 'viernes', 's[aá]bado', 'domingo']
@@ -262,5 +262,8 @@ export function dividir(texto: string, hoy: string, proyectos: Proyecto[], ultim
     }
     if (x.fin) fines.set(x.fecha, aMin(x.fin))
   })
-  return salida.filter((x) => !x.fuera).map(({ fuera: _f, dur: _d, ...x }) => x)
+  const lista: Tarea[] = salida.filter((x) => !x.fuera).map(({ fuera: _f, dur: _d, ...x }) => x), nombrados = new Set(lista.flatMap((x) => x.proyecto_id ?? []))
+  // En una lista pegada que nombra un solo proyecto, lo demás casi siempre es de ese mismo. Se avisa para poder quitarlo.
+  const unico = lista.length > 2 && texto.split('\n').filter((x) => x.trim()).length > 2 && nombrados.size === 1 ? [...nombrados][0] : null
+  return unico ? lista.map((x) => (x.proyecto_id || x.tipo === 'pendiente' ? x : { ...x, proyecto_id: unico, supuesto: true })) : lista
 }

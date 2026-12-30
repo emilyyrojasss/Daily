@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fechaLarga, nombreDia, semanaDe, sumarDias } from '../../supabase/functions/_shared/fechas.ts'
 import { type Espacio, type Proyecto } from '../../supabase/functions/_shared/tipos.ts'
 import { Carpeta } from '../componentes/Carpeta.tsx'
+import { Desplegable } from '../componentes/Desplegable.tsx'
 import { pintura } from '../lib/color.ts'
 import { useApp } from '../lib/contexto.ts'
 import { enRango, horasCortas, ordenDia, textoHoras, tituloCorto, totalMin } from '../lib/horas.ts'
@@ -48,16 +49,16 @@ export function Bitacora({ ir, verProyecto }: { ir: (p: Pestana) => void; verPro
       <div className="widgets dos">
         <Semana ir={ir} />
         <section className="hoja-blanca tu-dia" aria-labelledby="i-hoy">
-          <div className="panel-cabeza"><h2 id="i-hoy">Lo que hiciste hoy</h2><button className="enlace" onClick={() => irA(hoy, 'dia')}>Ver día</button></div>
+          <div className="panel-cabeza"><h2 id="i-hoy">Lo que hiciste hoy{totalMin(deHoy) > 0 && <span className="gris"> {textoHoras(totalMin(deHoy))}</span>}</h2><button className="enlace" onClick={() => irA(hoy, 'dia')}>Ver día</button></div>
           {!deHoy.length && <><p className="vacio gris">Todavía no hay nada anotado.</p><button className="boton borde" onClick={() => anotar()}>Anotar algo</button></>}
           <ul className="dia-lista">{deHoy.map((a) => (
-            <li key={a.id}><button onClick={() => anotar({ original: a, ...a })} title={a.titulo} aria-label={`Editar ${a.titulo}`}><span className="chico">{a.inicio ? <>{a.inicio}<br />{a.fin}</> : 'Sin hora'}</span><span className="dia-ficha"><i className={`c-${datos.proyectos.find((p) => p.id === a.proyecto_id)?.color ?? 'ninguno'}`} style={pintura(datos.proyectos.find((p) => p.id === a.proyecto_id)?.color ?? 'ninguno')} aria-hidden="true" /><b>{tituloCorto(a.titulo, datos.proyectos.find((p) => p.id === a.proyecto_id)?.nombre)}</b><span className="chico">{[datos.proyectos.find((p) => p.id === a.proyecto_id)?.nombre, a.estado === 'proceso' && 'En proceso'].filter(Boolean).join(' · ')}</span></span></button></li>
+            <li key={a.id}><button onClick={() => anotar({ original: a, ...a })} title={a.titulo} aria-label={`Editar ${a.titulo}`}><span className="chico">{a.inicio ? <>{a.inicio}<br />{a.fin}</> : 'Sin hora'}</span><span className="dia-ficha"><i className={`c-${datos.proyectos.find((p) => p.id === a.proyecto_id)?.color ?? 'ninguno'}`} style={pintura(datos.proyectos.find((p) => p.id === a.proyecto_id)?.color ?? 'ninguno')} aria-hidden="true" /><b>{tituloCorto(a.titulo, datos.proyectos.find((p) => p.id === a.proyecto_id)?.nombre)}</b><span className="chico">{[datos.proyectos.find((p) => p.id === a.proyecto_id)?.nombre ?? 'Sin proyecto', a.estado === 'proceso' && 'En proceso'].filter(Boolean).join(' · ')}</span></span></button></li>
           ))}</ul>
         </section>
       </div>
 
       <section aria-labelledby="i-carp">
-        <div className="panel-cabeza"><h2 id="i-carp">Proyectos</h2><button className="boton borde" onClick={() => setNuevo(true)}>+ Proyecto</button></div>
+        <div className="panel-cabeza"><h2 id="i-carp">Proyectos<span className="gris"> horas en total</span></h2><button className="boton borde" onClick={() => setNuevo(true)}>+ Proyecto</button></div>
         <Carpetas verProyecto={verProyecto} />
         {nuevo && <FormProyecto original={null} alCerrar={() => setNuevo(false)} />}
       </section>
@@ -77,12 +78,21 @@ const SIN_PROYECTOS: Record<Espacio, string> = {
 }
 
 function Carpetas({ verProyecto }: { verProyecto: (id: string) => void }) {
-  const { datos, espacio } = useApp()
+  const { datos, espacio, intentar } = useApp()
+  const sueltas = datos.actividades.filter((a) => !a.proyecto_id)
   const [editar, setEditar] = useState<Proyecto | null>(null)
   if (!datos.proyectos.length) return <p className="vacio">{SIN_PROYECTOS[espacio]}</p>
   return (
     <div className="carpetas">
       {datos.proyectos.map((p) => { const x = datosProyecto(datos, p); return <Carpeta key={p.id} proyecto={p} dato={horasCortas(x.minutos)} detalle={`${x.faltan} ${x.faltan === 1 ? 'pendiente' : 'pendientes'}`} alTocar={() => verProyecto(p.id)} alEditar={() => setEditar(p)} /> })}
+      {sueltas.length > 0 && (
+        <div className="hoja-blanca carpeta-sueltas">
+          <span className="carpeta-arriba"><b>Sin proyecto</b><span className="numero">{horasCortas(totalMin(sueltas))}</span></span>
+          <span>{sueltas.length} {sueltas.length === 1 ? 'actividad' : 'actividades'}</span>
+          <Desplegable etiqueta="Poner proyecto a las que no tienen" valor="" opciones={[{ valor: '', nombre: sueltas.length === 1 ? 'Ponerle un proyecto' : 'Ponerles un proyecto' }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color }))]}
+            alCambiar={(id) => void intentar(sueltas.map((a) => ({ tabla: 'actividades', antes: a, despues: { ...a, proyecto_id: id } })), `${sueltas.length === 1 ? 'Quedó' : `${sueltas.length} quedaron`} en ${datos.proyectos.find((p) => p.id === id)?.nombre}.`)} />
+        </div>
+      )}
       {editar && <FormProyecto original={editar} alCerrar={() => setEditar(null)} />}
     </div>
   )

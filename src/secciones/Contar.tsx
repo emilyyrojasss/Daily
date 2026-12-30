@@ -25,6 +25,7 @@ export function Contar() {
   const grupos = new Map<string, number[]>()
   tareas?.forEach((t, i) => { const g = t.tipo === 'pendiente' ? 'Por hacer' : t.fecha ?? hoy; grupos.set(g, [...(grupos.get(g) ?? []), i]) })
   const dias = [...grupos].sort(([a], [b]) => a.localeCompare(b)), nDias = dias.filter(([g]) => g !== 'Por hacer').length
+  const supuestas = tareas?.filter((t) => t.supuesto) ?? [], supuesto = datos.proyectos.find((p) => p.id === supuestas[0]?.proyecto_id)
   const sinProyecto = tareas?.filter((t) => !t.proyecto_id).length ?? 0
   const { oyendo, dictar, parar, cortar } = useDictado(texto, setTexto, setError)
   const cambiar = (i: number, x: Partial<Tarea>) => { setTareas((l) => l!.map((t, j) => (j === i ? { ...t, ...x } : t))); setError('') }
@@ -78,6 +79,7 @@ export function Contar() {
                 <p>{tareas.length > 0 ? <>Encontré <b>{tareas.length} {tareas.length === 1 ? 'tarea' : 'tareas'}</b>{nDias > 1 && ` en ${nDias} días`}{suma(tareas) > 0 && `, ${textoHoras(suma(tareas))} en total`}. Van para {esp.nombre}. Si algo no calza, tocalo.</> : 'Todo eso ya estaba anotado, así que no hay nada nuevo.'}{tareas.some((t) => t.aprox) && ' Las horas con «aprox.» las calculé yo.'}</p>
                 {repetidas.length > 0 && <p>{tareas.length > 0 && `${repetidas.length === 1 ? 'Otra ya estaba anotada y no la repetí' : `Otras ${repetidas.length} ya estaban anotadas y no las repetí`}. `}<button type="button" className="enlace" onClick={() => { setTareas([...tareas, ...repetidas]); setRepetidas([]); setAbierta(null) }}>{repetidas.length === 1 ? 'Agregarla igual' : 'Agregarlas igual'}</button></p>}
               </div>
+              {supuesto && <p>{supuestas.length === 1 ? 'Una no decía el proyecto: le puse' : `${supuestas.length} no decían el proyecto: les puse`} <b>{supuesto.nombre}</b>. <button type="button" className="enlace" onClick={() => setTareas(tareas.map((t) => (t.supuesto ? { ...t, proyecto_id: null, supuesto: false } : t)))}>{supuestas.length === 1 ? 'Dejarla sin proyecto' : 'Dejarlas sin proyecto'}</button></p>}
               {sinProyecto > 1 && datos.proyectos.length > 0 && <div className="contar-donde"><span>{sinProyecto} sin proyecto</span><Desplegable etiqueta="Proyecto para las que no tienen" valor="" alCambiar={(x) => { setTareas(tareas.map((t) => (t.proyecto_id ? t : { ...t, proyecto_id: x || null }))); setError('') }} opciones={[{ valor: '', nombre: 'Ponerles uno' }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color }))]} /></div>}
               {dias.map(([g, indices]) => <Fragment key={g}>
               <h3 className="contar-dia"><span>{g === 'Por hacer' ? g : mayuscula(fechaLarga(g))}</span>{suma(indices.map((i) => tareas[i])) > 0 && <span>{textoHoras(suma(indices.map((i) => tareas[i])))}</span>}</h3>
@@ -99,7 +101,7 @@ export function Contar() {
                       <div className="contar-datos">
                         <Desplegable etiqueta="Tipo" valor={t.tipo === 'pendiente' ? 'pendiente' : t.estado} opciones={[{ valor: 'listo', nombre: 'Terminado' }, { valor: 'proceso', nombre: 'En proceso' }, { valor: 'pendiente', nombre: 'Por hacer' }]}
                           alCambiar={(x) => cambiar(i, x === 'pendiente' ? { tipo: 'pendiente', fecha: null } : { tipo: 'actividad', estado: x as Tarea['estado'], fecha: t.tipo === 'pendiente' ? hoy : t.fecha })} />
-                        <Desplegable etiqueta="Proyecto" valor={t.proyecto_id ?? ''} alCambiar={(x) => cambiar(i, { proyecto_id: x || null })} opciones={[{ valor: '', nombre: 'Sin proyecto' }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color }))]} />
+                        <Desplegable etiqueta="Proyecto" valor={t.proyecto_id ?? ''} alCambiar={(x) => cambiar(i, { proyecto_id: x || null, supuesto: false })} opciones={[{ valor: '', nombre: 'Sin proyecto' }, ...datos.proyectos.map((p) => ({ valor: p.id, nombre: p.nombre, color: p.color }))]} />
                         <input type="date" aria-label={t.tipo === 'pendiente' ? 'Fecha límite' : 'Fecha'} value={t.fecha ?? ''} onChange={(e) => cambiar(i, { fecha: e.target.value || null })} />
                         {t.tipo === 'actividad' && <span className="contar-horas"><input type="time" aria-label="Desde" value={t.inicio} onChange={(e) => cambiar(i, { inicio: e.target.value, aprox: false })} /><span aria-hidden="true">a</span><input type="time" aria-label="Hasta" value={t.fin} onChange={(e) => cambiar(i, { fin: e.target.value, aprox: false })} /></span>}
                       </div>

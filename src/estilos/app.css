@@ -516,7 +516,7 @@ button.casilla:hover span { text-decoration: underline; } .casilla:disabled { op
 .panel-cabeza h2 .gris { margin-left: 6px; font-size: 15px; font-weight: 400; }
 .pf-vistazo { padding: 28px; border-radius: var(--radio); display: flex; flex-direction: column; align-items: flex-start; } .pf-vistazo > .numero { font-size: clamp(44px, 5.4vw, 84px); font-weight: 700; line-height: 1; letter-spacing: -.02em; margin: 12px 0 20px; white-space: nowrap; } .pf-vistazo dl { display: flex; gap: 36px; margin-bottom: 24px; } .pf-vistazo dd { font-size: 20px; } .pf-vistazo .boton { margin-top: auto; }
 @media (max-width: 1019px) { .menu nav button { width: 82px; min-height: 56px; flex-direction: column; gap: 2px; } .menu nav button span { display: block; font-size: 13px; line-height: 1.1; } .menu nav { width: max-content; } .chat-boton { bottom: 96px !important; } }
-@media (max-width: 859px) { .widgets.dos { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1179px) { .dos .semana { grid-column: auto; } .widgets.dos { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 699px) { .menu nav button { width: 80px; } .partes { gap: 20px; width: 100%; } .partes button { font-size: 17px; } .portada-extra { margin-left: 0; } .pf-vistazo { padding: 22px; } }
 @media (min-width: 1180px) { .dos .semana { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto; gap: 28px; padding: 28px; } .dos .semana .barras { min-height: 230px; } }
 
@@ -586,3 +586,12 @@ button.casilla:hover span { text-decoration: underline; } .casilla:disabled { op
 .contar-fila .contar-detalle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .contar-fila > span { min-width: 0; }
 .elegir-botones { display: flex; flex-wrap: wrap; gap: 10px; }
 .pf-quitar { flex: none; width: 44px; min-height: 44px; text-align: right; font-size: 16px; font-weight: 700; line-height: 1; } .pf-quitar:hover { text-decoration: underline; }
+.pf-ideas .pf-quitar { width: 44px; display: block; } .hab .pf-quitar { width: 44px; margin-left: -12px; color: var(--negro); }
+.pf-hoy li { display: flex; align-items: center; } .pf-hoy li > button:first-child { flex: 1; min-width: 0; }
+.hab-idea { display: inline-flex; align-items: center; border: 2px solid var(--frambuesa); border-radius: 99px; color: var(--frambuesa); font-weight: 700; } .hab-idea button { min-height: 44px; color: inherit; font-weight: inherit; } .hab-idea button:first-child { padding: 0 4px 0 20px; } .hab-idea button:last-child { width: 44px; text-align: center; } .hab-idea button:hover { text-decoration: underline; }
+.pf-hoy .pf-quitar { width: 44px; display: block; }
+.hab-nombre { flex: 1; }
+.carpeta-sueltas { padding: 20px; border-radius: var(--radio); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; } .carpeta-sueltas b { font-size: var(--t-m); }
+.panel-cabeza h2 .gris { font: 400 var(--t-cuerpo)/1.2 var(--texto); margin-left: 6px; }
+/* La semana mantiene su tamaño: si hoy hay mucho, se desliza la lista. */
+@media (min-width: 1180px) { .dos .semana .barras { height: 328px; min-height: 0; } .dos .dia-lista { flex: 1 1 0; height: 0; min-height: 0; overflow-y: auto; align-content: start; padding-right: 8px; } }

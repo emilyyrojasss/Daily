@@ -63,8 +63,9 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
     const n = partir(p.nombre, 130), alto = Math.max(24, n.length * 15 + 9)
     caber(alto)
     letra('Texto', 'bold', 12); doc.text(n, M, y + 13)
-    doc.setFillColor(codigoDe(p.color))
-    doc.roundedRect(M + 142, y + 3, Math.max(12, (p.minutos / mayor) * (ancho - 142 - 86)), 12, 6, 6, 'F')
+    const hueco = p.color === 'ninguno'
+    if (hueco) doc.setDrawColor(codigoDe('lavanda')); else doc.setFillColor(codigoDe(p.color))
+    doc.roundedRect(M + 142, y + 3, Math.max(12, (p.minutos / mayor) * (ancho - 142 - 86)), 12, 6, 6, hueco ? 'S' : 'F')
     letra('Texto', 'normal', 12); doc.text(textoHoras(p.minutos), W - M, y + 13, { align: 'right' })
     y += alto
   }
@@ -82,8 +83,10 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
         // El bloque va entero; solo una nota más larga que una página se reparte.
         caber(completo <= PISO - M ? completo : fijo + 28)
         if (i === 0) {
-          doc.setFillColor(codigoDe(g.color)); doc.roundedRect(M, y, ancho, 24, 12, 12, 'F')
-          letra('Texto', 'bold', 12, letraSobre(codigoDe(g.color))); doc.text(partir(g.proyecto, ancho - 30)[0], M + 14, y + 16)
+          const hueco = g.color === 'ninguno'
+          if (hueco) doc.setDrawColor(codigoDe('lavanda')); else doc.setFillColor(codigoDe(g.color))
+          doc.roundedRect(M, y, ancho, 24, 12, 12, hueco ? 'S' : 'F')
+          letra('Texto', 'bold', 12, hueco ? '#000000' : letraSobre(codigoDe(g.color))); doc.text(partir(g.proyecto, ancho - 30)[0], M + 14, y + 16)
           y += cabeza
         }
         letra('Texto', 'bold', 12); doc.text(t, M + 14, y + 10)

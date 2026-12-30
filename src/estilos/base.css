@@ -42,7 +42,7 @@ button:disabled { cursor: default; }
 .c-ocre { background: var(--ocre); color: var(--blanco); }
 .c-oliva { background: var(--oliva); color: var(--blanco); }
 .c-lavanda { background: var(--lavanda); color: var(--blanco); }
-.c-ninguno { background: var(--negro); color: var(--blanco); }
+.c-ninguno { background: var(--blanco); color: var(--negro); box-shadow: inset 0 0 0 1.5px var(--lavanda); } /* sin proyecto: solo el borde */
 
 /* El mismo color, en la letra. */
 .t-baya { color: var(--baya); } .t-frambuesa { color: var(--frambuesa); } .t-naranja { color: var(--naranja); } .t-ocre { color: var(--ocre); } .t-oliva { color: var(--oliva); } .t-lavanda { color: var(--lavanda); } 

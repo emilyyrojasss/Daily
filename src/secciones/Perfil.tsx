@@ -67,7 +67,7 @@ function HabitosDeHoy({ ir }: { ir: (p: Pestana) => void }) {
       <div className="panel-cabeza"><h2 id="p-hh">Hábitos de hoy{l.length > 0 && <span className="gris"> {van} de {l.length}</span>}</h2><button className="enlace" onClick={() => ir('habitos')}>{l.length ? 'Ver todo' : 'Empezar uno'}</button></div>
       {!l.length && <p className="vacio">Marcá aquí lo que querés hacer todos los días.</p>}
       <ul className="pf-hoy">{l.map((h) => { const si = h.hechos.includes(hoy), r = racha(h.hechos, hoy); return (
-        <li key={h.id}><button role="checkbox" aria-checked={si} onClick={() => void intentar([marcarHabito(h, hoy)])}><i className={si ? `t-${h.color}` : undefined} style={si && h.color.startsWith('#') ? { color: h.color } : undefined} aria-hidden="true">{si && <Palomita t={26} />}</i><span>{h.nombre}</span><span>{r} {r === 1 ? 'día' : 'días'}</span></button></li>
+        <li key={h.id}><button role="checkbox" aria-checked={si} onClick={() => void intentar([marcarHabito(h, hoy)])}><i className={si ? `t-${h.color}` : undefined} style={si && h.color.startsWith('#') ? { color: h.color } : undefined} aria-hidden="true">{si && <Palomita t={26} />}</i><span>{h.nombre}</span><span>{r} {r === 1 ? 'día' : 'días'}</span></button><button className="pf-quitar" title="Quitar" aria-label={`Quitar hábito: ${h.nombre}`} onClick={() => void intentar(...quitarHabito(h))}>✕</button></li>
       ) })}</ul>
     </section>
   )
@@ -142,10 +142,18 @@ function Agenda({ mes }: { mes: string }) {
 }
 
 const IDEAS_META = ['Leer un libro', 'Ordenar la casa', 'Terminar algo pendiente'], IDEAS_HABITO = ['Tomar agua', 'Leer', 'Entrenar', 'Dormir 8 horas']
+const LLAVE_IDEAS = 'my-daily-ideas-quitadas'
+/** Ideas para empezar. Las que se quitan no vuelven a salir en este navegador. */
+function useIdeas(clase: string, todas: string[]) {
+  const [fuera, setFuera] = useState<string[]>(() => { try { const x = JSON.parse(localStorage.getItem(LLAVE_IDEAS) ?? '[]'); return Array.isArray(x) ? x : [] } catch { return [] } })
+  const quitar = (x: string) => { const n = [...fuera, `${clase}:${x}`]; setFuera(n); try { localStorage.setItem(LLAVE_IDEAS, JSON.stringify(n)) } catch { /* sin espacio: solo se quita por ahora */ } }
+  return [todas.filter((x) => !fuera.includes(`${clase}:${x}`)), quitar] as const
+}
+const quitarHabito = (h: Habito): [Cambio[], string] => [[{ tabla: 'habitos', antes: h, despues: null }], `Quitaste ${h.nombre}.`]
 
 function Metas({ mes }: { mes: string }) {
   const { todo, guardar, intentar, planear } = useApp()
-  const [texto, setTexto] = useState(''), [error, setError] = useState('')
+  const [texto, setTexto] = useState(''), [error, setError] = useState(''), [ideas, quitarIdea] = useIdeas('meta', IDEAS_META)
   const lista = todo.metas.filter((m) => m.mes === mes).sort((a, b) => Number(a.hecha) - Number(b.hecha) || a.creado.localeCompare(b.creado))
   const antes = sumarMeses(`${mes}-01`, -1), quedaron = lista.length ? [] : todo.metas.filter((m) => m.mes === antes.slice(0, 7) && !m.hecha)
   const nueva = (m: Partial<Meta>): Cambio => ({ tabla: 'metas', antes: null, despues: validarMeta({ id: crypto.randomUUID(), creado: new Date().toISOString(), mes, texto: '', objetivo: null, avance: 0, hecha: false, ...m }) })
@@ -157,7 +165,7 @@ function Metas({ mes }: { mes: string }) {
   return (
     <section className="pf-metas c-baya" aria-labelledby="p-metas">
       <div className="pf-sub"><h2 id="p-metas">Metas de {nombreMes(`${mes}-01`)}</h2>{lista.length > 0 && <span>{lista.filter((m) => m.hecha).length} de {lista.length}</span>}</div>
-        {!lista.length && <><p className="pf-libre">¿Qué querés lograr este mes? Escribilo abajo o empezá con una idea:</p><ul className="pf-ideas">{IDEAS_META.map((x) => <li key={x}><button onClick={() => planear({ tipo: 'meta', v: { titulo: x, mes } })}><span>{x}</span><span aria-hidden="true">+</span></button></li>)}</ul></>}
+        {!lista.length && <><p className="pf-libre">¿Qué querés lograr este mes? Escribilo abajo{ideas.length > 0 && ' o empezá con una idea'}.</p><ul className="pf-ideas">{ideas.map((x) => <li key={x}><button onClick={() => planear({ tipo: 'meta', v: { titulo: x, mes } })}><span>{x}</span><span aria-hidden="true">+</span></button><button className="pf-quitar" title="Quitar" aria-label={`Quitar idea: ${x}`} onClick={() => quitarIdea(x)}>✕</button></li>)}</ul></>}
         {quedaron.length > 0 && <button className="boton blanco" onClick={() => void intentar(quedaron.map((m) => nueva({ texto: m.texto, objetivo: m.objetivo, avance: m.avance })), 'Metas copiadas.')}>Traer {quedaron.length === 1 ? 'la que quedó' : `las ${quedaron.length} que quedaron`} de {nombreMes(antes)}</button>}
         <ul className="pf-lista">{lista.map((m) => (
           <li key={m.id}>
@@ -196,6 +204,7 @@ export function ListaCitas({ citas }: { citas: Cita[] }) {
 /** Una tarjeta por hábito: hoy, el mes para marcar y cómo han ido los últimos seis meses. */
 function Habitos({ mes }: { mes: string }) {
   const { todo, hoy, intentar, planear } = useApp()
+  const [ideas, quitarIdea] = useIdeas('habito', IDEAS_HABITO)
   const l = todo.habitos, [a, b] = rangoMes(`${mes}-01`)
   const dias = [...Array.from({ length: diaSemana(a) }, () => null), ...Array.from({ length: dia(b) }, (_, i) => sumarDias(a, i))]
   const meses = Array.from({ length: 6 }, (_, i) => sumarMeses(a, i - 5)), foco = hoy.startsWith(mes) ? hoy : a
@@ -210,7 +219,7 @@ function Habitos({ mes }: { mes: string }) {
   return (
     <section aria-labelledby="p-hab">
       <div className="panel-cabeza"><h2 id="p-hab">{l.length ? `Hoy: ${l.filter((h) => h.hechos.includes(hoy)).length} de ${l.length}` : 'Empezá con uno'}</h2><button className="boton borde" onClick={() => planear({ tipo: 'habito' })}>+ Hábito</button></div>
-      {!l.length && <div className="hoja-blanca pf-sin-habitos"><p>¿Qué querés hacer todos los días? Escogé uno para empezar.</p><div>{IDEAS_HABITO.map((x) => <button key={x} className="boton borde" onClick={() => planear({ tipo: 'habito', v: { titulo: x } })}>{x}</button>)}</div></div>}
+      {!l.length && <div className="hoja-blanca pf-sin-habitos"><p>¿Qué querés hacer todos los días? {ideas.length ? 'Escogé uno para empezar.' : 'Tocá «+ Hábito» para empezar.'}</p>{ideas.length > 0 && <div>{ideas.map((x) => <span key={x} className="hab-idea"><button onClick={() => planear({ tipo: 'habito', v: { titulo: x } })}>{x}</button><button title="Quitar" aria-label={`Quitar idea: ${x}`} onClick={() => quitarIdea(x)}>✕</button></span>)}</div>}</div>}
       <div className="hab-lista" style={{ '--cols': columnas } as CSSProperties}>{l.map((h) => {
         const s = new Set(h.hechos), si = s.has(hoy), r = racha(h.hechos, hoy)
         const barras = meses.map((m) => {
@@ -220,7 +229,8 @@ function Habitos({ mes }: { mes: string }) {
         return (
           <article key={h.id} className={`hab hoja-blanca t-${h.color}`} style={h.color.startsWith('#') ? { color: h.color } : undefined} aria-label={h.nombre}><div>
             <div className="hab-cabeza"><button className="hab-nombre" aria-label={`Editar ${h.nombre}`} onClick={() => planear({ tipo: 'habito', original: h })}>{h.nombre}</button>
-              <button className="hab-marca" role="checkbox" aria-checked={si} aria-label={`${h.nombre}, hoy`} onClick={() => cambiar(h, hoy)}><i aria-hidden="true">{si && <Palomita t={34} />}</i></button></div>
+              <button className="hab-marca" role="checkbox" aria-checked={si} aria-label={`${h.nombre}, hoy`} onClick={() => cambiar(h, hoy)}><i aria-hidden="true">{si && <Palomita t={34} />}</i></button>
+              <button className="pf-quitar" title="Quitar" aria-label={`Quitar hábito: ${h.nombre}`} onClick={() => void intentar(...quitarHabito(h))}>✕</button></div>
             <div className="hab-dias">
               {'LKMJVSD'.split('').map((x) => <span key={x} aria-hidden="true">{x}</span>)}
               {dias.map((f, i) => (f ? <button key={f} data-celda={f} data-hoy={f === hoy || undefined} aria-pressed={s.has(f)} disabled={f > hoy} tabIndex={f === foco ? 0 : -1} onKeyDown={(e) => flecha(e, f)} aria-label={`${h.nombre}, ${fechaLarga(f)}`} onClick={() => cambiar(h, f)}><i><span>{f > hoy ? '·' : dia(f)}</span></i></button> : <span key={`v${i}`} />))}
