@@ -1,5 +1,5 @@
 // Corre la migración real en un Postgres en memoria y revisa RLS y validaciones.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, expect, test } from 'vitest'
 
@@ -19,7 +19,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     grant usage on schema auth, public to authenticated; create publication supabase_realtime;
     insert into auth.users values ('${A}', 'a@x.com'), ('${B}', 'b@x.com');`)
-  await db.exec(readFileSync('supabase/migrations/20261229000000_inicial.sql', 'utf8'))
+  for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
   await como(A)
   await guardar([
     { tabla: 'proyectos', antes: null, despues: { id: P, nombre: 'Uno', color: 'baya' } },
@@ -43,6 +43,7 @@ test('valida horas, título y nombre repetido', async () => {
   await expect(nueva({ fin: '09:00' })).rejects.toThrow()
   await expect(nueva({ titulo: '  ' })).rejects.toThrow()
   await expect(guardar([{ tabla: 'proyectos', antes: null, despues: { id: B, nombre: 'UNO', color: 'baya' } }])).rejects.toThrow()
+  await expect(guardar([{ tabla: 'proyectos', antes: null, despues: { id: B, nombre: 'Tres', color: '#12' } }])).rejects.toThrow()
 })
 
 test('los espacios no se mezclan', async () => {
@@ -84,4 +85,41 @@ test('los datos iniciales entran una sola vez', async () => {
   await expect(db.exec(sql)).rejects.toThrow(/ya tiene datos/)
   await como(B)
   expect([await cuenta('proyectos'), await cuenta('actividades'), await cuenta('pendientes')]).toEqual([4, 3, 7])
+})
+
+test('el horario guarda sus días, valida y es de cada persona', async () => {
+  const h = (x = {}) => ({ id: B, espacio: 'u', titulo: 'Clase', dias: [0, 2], inicio: '08:00', fin: '10:00', ...x })
+  const nuevo = (x = {}) => guardar([{ tabla: 'horario', antes: null, despues: h(x) }])
+  await como(A)
+  await expect(nuevo({ dias: [] })).rejects.toThrow()
+  await expect(nuevo({ dias: [7] })).rejects.toThrow()
+  await expect(nuevo({ color: 'baya-medio' })).rejects.toThrow()
+  await expect(nuevo({ fin: '08:00' })).rejects.toThrow()
+  await nuevo()
+  await guardar([{ tabla: 'horario', antes: h(), despues: h({ dias: [1, 4], espacio: 'personal', color: 'oliva-claro' }) }])
+  expect((await db.query('select espacio, color, dias from public.horario')).rows).toEqual([{ espacio: 'personal', color: 'oliva-claro', dias: [1, 4] }])
+  await como(B)
+  expect(await cuenta('horario')).toBe(0)
+  await expect(guardar([{ tabla: 'horario', antes: h(), despues: null }])).rejects.toThrow(/ya cambió/)
+  await como(A)
+  await guardar([{ tabla: 'horario', antes: h(), despues: null }])
+  expect(await cuenta('horario')).toBe(0)
+})
+
+test('espacios: cada cuenta empieza con tres, se crean y se eliminan con lo suyo', async () => {
+  await db.exec(`reset role; insert into auth.users values ('00000000-0000-0000-0000-00000000000c', 'c@x.com')`)
+  await como('00000000-0000-0000-0000-00000000000c')
+  expect((await db.query('select nombre from public.espacios order by creado')).rows).toEqual([{ nombre: 'Trabajo' }, { nombre: 'Vē' }, { nombre: 'Personal' }])
+  await como(A)
+  const e = { id: 'casa', nombre: 'Casa', detalle: '', icono: 'casa', color: '#1A73E8', color_horario: null, creado: '2026-12-29T00:00:00Z' }, id = '30000000-0000-0000-0000-000000000009'
+  const a = { tabla: 'actividades', antes: null, despues: act({ id, espacio: 'casa', proyecto_id: null }) }
+  await guardar([{ tabla: 'espacios', antes: null, despues: e }, a])
+  await guardar([{ tabla: 'espacios', antes: e, despues: { ...e, nombre: 'Hogar' } }])
+  await expect(guardar([{ tabla: 'espacios', antes: e, despues: null }])).rejects.toThrow() // tiene cosas adentro
+  await como(B); expect(await cuenta('espacios')).toBe(3)
+  await expect(guardar([{ tabla: 'espacios', antes: e, despues: null }])).rejects.toThrow(/ya cambió/)
+  await como(A)
+  await guardar([{ ...a, antes: a.despues, despues: null }, { tabla: 'espacios', antes: e, despues: null }])
+  expect(await cuenta('espacios')).toBe(3)
+  await db.exec(`reset role; delete from auth.users where email = 'c@x.com'`)
 })

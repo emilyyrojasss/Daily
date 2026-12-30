@@ -2,7 +2,7 @@
 // No guarda nada: devuelve la lista de cambios ya validados y la app los guarda todos juntos.
 import { aplicarCambios } from './cambios.ts'
 import { fechaDe, fechaLarga, horaDe, sumarDias } from './fechas.ts'
-import { ESPACIOS, type Actividad, type Cambio, type Datos, type Espacio, type Pendiente } from './tipos.ts'
+import { type Actividad, type Cambio, type Datos, type Espacio, type Pendiente } from './tipos.ts'
 import { colorLibre, ErrorSimple, validarActividad, validarPendiente, validarProyecto } from './validar.ts'
 
 export interface Mensaje { rol: 'yo' | 'claude'; texto: string }
@@ -37,7 +37,7 @@ export const HERRAMIENTAS = [
   herramienta('crear_proyecto', 'Crea un proyecto nuevo, antes de usarlo en una actividad o pendiente. Solo si la persona habla de uno que no existe y no es un nombre mal dictado.', { nombre: texto('Nombre del proyecto.') }),
 ]
 
-export const INSTRUCCIONES = `Sos el asistente de My Daily, la bitácora de una sola persona, que la separa en tres espacios: Trabajo, La U y Personal. La persona te cuenta, escribiendo o dictando, qué hizo, y vos llenás la bitácora con las herramientas. También corregís o eliminás actividades, manejás pendientes y respondés preguntas sobre lo anotado.
+export const INSTRUCCIONES = `Sos el asistente de My Daily, la bitácora de una sola persona, que la separa en espacios, como Trabajo o Personal. La persona te cuenta, escribiendo o dictando, qué hizo, y vos llenás la bitácora con las herramientas. También corregís o eliminás actividades, manejás pendientes y respondés preguntas sobre lo anotado.
 
 Cómo respondés:
 - En español de Costa Rica, con voseo, breve y en texto simple, sin Markdown.
@@ -82,7 +82,7 @@ export function contexto(m: Mesa, ahora: Date): string {
   }
   // Se escapa «<» para que ningún texto guardado pueda cerrar la etiqueta.
   const json = JSON.stringify({ proyectos: [...nombre.values()], pendientes, actividades }).replaceAll('<', '\\u003c')
-  return `Ahora: ${fechaLarga(hoy)} de ${hoy.slice(0, 4)} (${hoy}), ${horaDe(ahora)}, hora de Costa Rica. Ayer fue ${sumarDias(hoy, -1)}; mañana es ${sumarDias(hoy, 1)}.\nEspacio abierto: ${ESPACIOS[m.espacio].nombre}.\n<bitacora>${json}</bitacora>`
+  return `Ahora: ${fechaLarga(hoy)} de ${hoy.slice(0, 4)} (${hoy}), ${horaDe(ahora)}, hora de Costa Rica. Ayer fue ${sumarDias(hoy, -1)}; mañana es ${sumarDias(hoy, 1)}.\nEspacio abierto: ${m.datos.espacios.find((e) => e.id === m.espacio)?.nombre ?? m.espacio}.\n<bitacora>${json}</bitacora>`
 }
 
 /** Valida y aplica una acción sobre la copia en memoria. Lanza ErrorSimple si algo no calza. */

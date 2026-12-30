@@ -15,12 +15,14 @@ export function aplicarCambios(datos: Datos, cambios: Cambio[]): Datos {
   return d
 }
 
-/** Solo lo de un espacio. El cronómetro es uno para todos, así que siempre va. */
+/** Solo lo de un espacio. El cronómetro y el horario son de todos, así que siempre van. */
 export const soloEspacio = (d: Datos, e: Espacio): Datos => ({
+  espacios: d.espacios,
   proyectos: d.proyectos.filter((x) => x.espacio === e),
   actividades: d.actividades.filter((x) => x.espacio === e),
   pendientes: d.pendientes.filter((x) => x.espacio === e),
   cronometro: d.cronometro,
+  horario: d.horario,
 })
 
 /** Los cambios contrarios, en orden inverso: sirve para «Deshacer». */
@@ -36,5 +38,18 @@ export function quitarProyecto(d: Datos, id: string): Cambio[] {
     ...d.pendientes.filter((a) => a.proyecto_id === id).map((a): Cambio => ({ tabla: 'pendientes', antes: a, despues: { ...a, proyecto_id: null } })),
     ...(d.cronometro?.proyecto_id === id ? [{ tabla: 'cronometro', antes: d.cronometro, despues: { ...d.cronometro, proyecto_id: null } } as Cambio] : []),
     { tabla: 'proyectos', antes: p, despues: null },
+  ]
+}
+
+/** Eliminar un espacio se lleva todo lo que tiene adentro. Se puede deshacer completo. */
+export function quitarEspacio(d: Datos, id: Espacio): Cambio[] {
+  const e = d.espacios.find((x) => x.id === id)
+  if (!e) return []
+  const borrar = <T extends 'actividades' | 'pendientes' | 'horario' | 'proyectos'>(tabla: T) =>
+    (d[tabla] as { espacio: Espacio }[]).filter((x) => x.espacio === id).map((x) => ({ tabla, antes: x, despues: null }) as unknown as Cambio)
+  return [
+    ...borrar('actividades'), ...borrar('pendientes'), ...borrar('horario'),
+    ...(d.cronometro?.espacio === id ? [{ tabla: 'cronometro', antes: d.cronometro, despues: null } as Cambio] : []),
+    ...borrar('proyectos'), { tabla: 'espacios', antes: e, despues: null },
   ]
 }

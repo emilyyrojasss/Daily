@@ -36,5 +36,5 @@ export function BotonRecordatorio() {
     } catch { avisar({ mensaje: 'No se pudo cambiar el recordatorio. Probá de nuevo.' }) }
   }
   const texto = activa ? 'Quitar recordatorio' : 'Recordatorio'
-  return <button className={`boton redondo ${activa ? '' : 'borde'}`} aria-pressed={activa} aria-label={activa ? texto : 'Activar recordatorio de las 5:05 p. m.'} title={activa ? texto : 'Activar recordatorio de las 5:05 p. m.'} onClick={tocar}><Icono nombre="campana" t={20} /></button>
+  return <button className={`menu-icono${activa ? ' c-frambuesa' : ''}`} aria-pressed={activa} aria-label={activa ? texto : 'Activar recordatorio de las 5:05 p. m.'} title={activa ? texto : 'Activar recordatorio de las 5:05 p. m.'} onClick={tocar}><Icono nombre="campana" t={20} /></button>
 }

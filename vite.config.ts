@@ -10,7 +10,7 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ttf}'] },
       manifest: {
         name: 'My Daily', short_name: 'My Daily', description: 'Bitácora de trabajo personal', lang: 'es-CR', id: '/', start_url: '/', scope: '/',
-        display: 'standalone', background_color: '#B998C5', theme_color: '#B12556',
+        display: 'standalone', background_color: '#F4F1E9', theme_color: '#C20158',
         icons: [
           { src: '/icono-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icono-512.png', sizes: '512x512', type: 'image/png' },

@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { ESPACIOS, type Actividad, type Cambio, type Estado } from '../../supabase/functions/_shared/tipos.ts'
+import { type Actividad, type Cambio, type Estado } from '../../supabase/functions/_shared/tipos.ts'
 import { validarActividad } from '../../supabase/functions/_shared/validar.ts'
 import { CampoProyecto, resolverProyecto, type ValorProyecto } from '../componentes/CampoProyecto.tsx'
 import { Ventana } from '../componentes/Ventana.tsx'
 import { explicar } from '../datos/errores.ts'
 import { useApp, type Borrador } from '../lib/contexto.ts'
-import { proponerHoras } from '../lib/horas.ts'
+import { duracion, proponerHoras, textoHoras } from '../lib/horas.ts'
 
 export function FormActividad({ borrador, alCerrar }: { borrador: Borrador; alCerrar: () => void }) {
-  const { datos, todo, espacio, hoy, hora, guardar, intentar, anotar, avisar } = useApp()
+  const { datos, todo, espacio, esp, hoy, hora, guardar, intentar, anotar, avisar } = useApp()
   const o = borrador.original
   const [inicial] = useState(() => {
     const fecha = borrador.fecha ?? hoy
@@ -40,31 +40,28 @@ export function FormActividad({ borrador, alCerrar }: { borrador: Borrador; alCe
     } catch (x) { setError(explicar(x)); setOcupado(false) }
   }
 
+  const dura = duracion(v)
   return (
-    <Ventana titulo={o ? 'Editar actividad' : `Anotar en ${ESPACIOS[espacio].nombre}`} alCerrar={cerrar}>
+    <Ventana titulo={o ? 'Editar actividad' : `Anotar en ${esp.nombre}`} alCerrar={cerrar}>
       <form className="ventana sin-margen" onSubmit={enviar} noValidate>
         {borrador.aviso && <p className="nota-aviso c-baya">{borrador.aviso}</p>}
-        <label className="campo"><span>¿Qué hiciste?</span>
-          <input autoFocus maxLength={200} value={v.titulo} onChange={(e) => poner({ titulo: e.target.value })} /></label>
-        <CampoProyecto valor={proyecto} alCambiar={(p) => { setProyecto(p); setError('') }} />
-        <div className="fila">
-          <label className="campo"><span>Fecha</span><input type="date" value={v.fecha} onChange={(e) => poner({ fecha: e.target.value })} /></label>
-          <label className="campo"><span>Desde</span><input type="time" value={v.inicio} onChange={(e) => poner({ inicio: e.target.value })} /></label>
-          <label className="campo"><span>Hasta</span><input type="time" value={v.fin} onChange={(e) => poner({ fin: e.target.value })} /></label>
+        <input className="form-titulo" aria-label="¿Qué hiciste?" placeholder="¿Qué hiciste?" data-foco maxLength={200} value={v.titulo} onChange={(e) => poner({ titulo: e.target.value })} />
+        <div className="renglones">
+          <CampoProyecto clase="renglon" valor={proyecto} alCambiar={(p) => { setProyecto(p); setError('') }} />
+          <label className="renglon"><span>Fecha</span><input type="date" value={v.fecha} onChange={(e) => poner({ fecha: e.target.value })} /></label>
+          <div className="renglon"><span>Hora{dura > 0 && <span className="chico"> {textoHoras(dura)}</span>}</span>
+            <span className="de-a"><input type="time" aria-label="Desde" value={v.inicio} onChange={(e) => poner({ inicio: e.target.value })} /><span aria-hidden="true">a</span><input type="time" aria-label="Hasta" value={v.fin} onChange={(e) => poner({ fin: e.target.value })} /></span></div>
+          <div className="renglon" role="radiogroup" aria-label="Estado"><span>Estado</span>
+            <span className="opciones">
+              {([['listo', 'Terminado'], ['proceso', 'En proceso']] as const).map(([k, t]) => (
+                <label key={k} className="opcion"><input type="radio" name="estado" checked={v.estado === k} onChange={() => poner({ estado: k })} /><span>{t}</span></label>
+              ))}
+            </span></div>
         </div>
-        <fieldset>
-          <legend>Estado</legend>
-          <div className="opciones">
-            {([['listo', 'Terminado'], ['proceso', 'En proceso']] as const).map(([k, t]) => (
-              <label key={k} className="opcion"><input type="radio" name="estado" checked={v.estado === k} onChange={() => poner({ estado: k })} /><span>{t}</span></label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="campo"><span>Notas</span><textarea maxLength={5000} value={v.nota} onChange={(e) => poner({ nota: e.target.value })} /></label>
+        <textarea className="form-nota" aria-label="Notas" placeholder="Notas" rows={2} maxLength={5000} value={v.nota} onChange={(e) => poner({ nota: e.target.value })} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="pie">
           <button className="boton" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
-          <button type="button" className="boton borde" onClick={cerrar}>Cancelar</button>
           {o && <button type="button" className="enlace derecha" onClick={async () => { if (await intentar([{ tabla: 'actividades', antes: o, despues: null }], 'Actividad eliminada.')) alCerrar() }}>Eliminar</button>}
         </div>
       </form>

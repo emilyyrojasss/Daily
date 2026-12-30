@@ -1,32 +1,40 @@
+import { useState, type CSSProperties } from 'react'
 import { soloEspacio } from '../../supabase/functions/_shared/cambios.ts'
-import { fechaLarga, semanaDe } from '../../supabase/functions/_shared/fechas.ts'
-import { ESPACIOS, NOMBRES_ESPACIO, type Datos, type Espacio } from '../../supabase/functions/_shared/tipos.ts'
+import { fechaLarga, mayuscula, semanaDe } from '../../supabase/functions/_shared/fechas.ts'
+import type { Cambio, Datos, Espacio, EspacioDato } from '../../supabase/functions/_shared/tipos.ts'
 import { Icono } from '../componentes/Icono.tsx'
+import { pintura } from '../lib/color.ts'
 import { enRango, horasCortas, totalMin } from '../lib/horas.ts'
+import { FormEspacio } from './FormEspacio.tsx'
 
-/** Lo primero que se ve: en qué parte se va a trabajar. */
-export function ElegirEspacio({ todo, hoy, alElegir }: { todo: Datos; hoy: string; alElegir: (e: Espacio) => void }) {
-  const s = semanaDe(hoy), andando = todo.cronometro?.espacio
+/** Lo primero que se ve: en qué parte se va a trabajar. Aquí también se crean, cambian y eliminan los espacios. */
+export function ElegirEspacio({ todo, hoy, alElegir, guardar }: { todo: Datos; hoy: string; alElegir: (e: Espacio) => void; guardar: (c: Cambio[], mensaje?: string) => Promise<void> }) {
+  const [editando, setEditando] = useState<EspacioDato | 'nuevo' | null>(null)
+  const s = semanaDe(hoy), andando = todo.cronometro?.espacio, n = todo.espacios.length
   return (
     <main className="elegir">
-      <header><img src="/icono.svg" alt="" width="44" height="44" /><h1>¿En qué vas a trabajar?</h1><p>Hoy es {fechaLarga(hoy)}</p></header>
-      <div className="elegir-lista">
-        {NOMBRES_ESPACIO.map((e) => {
-          const d = soloEspacio(todo, e), x = ESPACIOS[e], faltan = d.pendientes.filter((p) => !p.hecho)
+      <header><div><p className="gris">{mayuscula(fechaLarga(hoy))}</p><h1>¿En qué vas a trabajar?</h1></div><button className="boton borde elegir-nuevo" onClick={() => setEditando('nuevo')}>+ Nuevo espacio</button></header>
+      <div className={`elegir-lista${n > 3 ? ' muchos' : ''}`} style={{ '--n': n === 4 ? 2 : Math.min(n, 3) } as CSSProperties}>
+        {todo.espacios.map((x) => {
+          const d = soloEspacio(todo, x.id), faltan = d.pendientes.filter((p) => !p.hecho)
           const urgentes = faltan.filter((p) => p.fecha_limite && p.fecha_limite <= hoy).length
           return (
-            <button key={e} className={`c-${x.color}`} onClick={() => alElegir(e)}>
-              <span className="elegir-icono"><Icono nombre={e} t={26} /></span>
-              <span><b className="numero">{x.nombre}</b><span>{x.detalle}</span></span>
-              <span className="elegir-datos chico">
-                <span>{faltan.length} {faltan.length === 1 ? 'pendiente' : 'pendientes'}{urgentes > 0 && `, ${urgentes} para hoy o ${urgentes === 1 ? 'atrasado' : 'atrasados'}`}</span>
-                <span>{horasCortas(totalMin(enRango(d.actividades, s[0], s[6])))} esta semana</span>
-                {andando === e && <span>Cronómetro andando</span>}
-              </span>
-            </button>
+            <div key={x.id} className="elegir-caja">
+              <button className={`elegir-uno c-${x.color}`} style={pintura(x.color)} onClick={() => alElegir(x.id)}>
+                <Icono nombre={x.icono} t={52} />
+                <span className="elegir-nombre"><b className="numero">{x.nombre}</b>{x.detalle && <span>{x.detalle}</span>}</span>
+                <span className="elegir-datos">
+                  <span><b>{faltan.length}</b> {faltan.length === 1 ? 'pendiente' : 'pendientes'}{urgentes > 0 && `, ${urgentes} para hoy o ${urgentes === 1 ? 'atrasado' : 'atrasados'}`}</span>
+                  <span><b>{horasCortas(totalMin(enRango(d.actividades, s[0], s[6])))}</b> esta semana</span>
+                  {andando === x.id && <span>Cronómetro andando</span>}
+                </span>
+              </button>
+              <button className="carpeta-editar" style={{ color: pintura(x.color)?.color }} title="Editar o eliminar" aria-label={`Editar o eliminar ${x.nombre}`} onClick={() => setEditando(x)}><Icono nombre="editar" t={22} /></button>
+            </div>
           )
         })}
       </div>
+      {editando && <FormEspacio original={editando === 'nuevo' ? null : editando} todo={todo} guardar={guardar} alCerrar={() => setEditando(null)} />}
     </main>
   )
 }

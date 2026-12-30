@@ -3,7 +3,8 @@ import { minutos } from '../../supabase/functions/_shared/fechas.ts'
 
 /** Posición dentro de la columna del día, en porcentaje. */
 export interface Lugar { izquierda: number; ancho: number; capa: number }
-interface Pieza { a: Actividad; i: number; f: number; columna: number; grupo: Grupo }
+type ConHoras = Pick<Actividad, 'id' | 'inicio' | 'fin'>
+interface Pieza { a: ConHoras; i: number; f: number; columna: number; grupo: Grupo }
 interface Grupo { piezas: Pieza[]; nivel: number; columnas: number }
 
 const CERCA = 45, SANGRIA = 14, NIVEL_MAX = 4
@@ -13,7 +14,7 @@ const chocan = (x: { i: number; f: number }, y: { i: number; f: number }) => x.i
  * Día: todo lo que se traslapa va lado a lado.
  * Semana: lado a lado si empiezan con menos de 45 min de diferencia; si no, en cascada.
  */
-export function ubicar(lista: Actividad[], modo: 'dia' | 'semana'): Map<string, Lugar> {
+export function ubicar(lista: ConHoras[], modo: 'dia' | 'semana'): Map<string, Lugar> {
   const piezas: Pieza[] = [], grupos: Grupo[] = []
   const orden = lista.filter((a) => a.inicio && a.fin).sort((a, b) => minutos(a.inicio!) - minutos(b.inicio!) || minutos(b.fin!) - minutos(a.fin!))
   for (const a of orden) {

@@ -1,7 +1,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0'
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0'
 import { conversar, HERRAMIENTAS, INSTRUCCIONES, type Mensaje, type Respuesta } from '../_shared/chat.ts'
-import { NOMBRES_ESPACIO, type Datos, type Espacio } from '../_shared/tipos.ts'
+import { type Datos, type Espacio } from '../_shared/tipos.ts'
 import { ErrorSimple } from '../_shared/validar.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
@@ -28,17 +28,20 @@ Deno.serve(async (req) => {
   const mensajes = leerMensajes(cuerpo), espacio = cuerpo?.espacio as Espacio
   if (!mensajes) return responder(400, { error: 'El mensaje está vacío o es demasiado largo.' })
 
-  if (!NOMBRES_ESPACIO.includes(espacio)) return responder(400, { error: 'Elegí un espacio y probá de nuevo.' })
+  if (typeof espacio !== 'string' || !espacio) return responder(400, { error: 'Elegí un espacio y probá de nuevo.' })
 
   try {
-    const [p, a, n] = await Promise.all([
+    const [p, a, n, e] = await Promise.all([
       sb.from('proyectos').select('id, espacio, nombre, color, creado').eq('espacio', espacio).order('creado'),
       sb.from('actividades').select('id, espacio, titulo, proyecto_id, fecha, inicio, fin, nota, estado, creado').eq('espacio', espacio).order('fecha', { ascending: false }).order('inicio', { ascending: false }).limit(150),
       sb.from('pendientes').select('id, espacio, texto, proyecto_id, fecha_limite, prioridad, hecho, creado').eq('espacio', espacio).order('hecho').order('creado', { ascending: false }).limit(200),
+      sb.from('espacios').select('id, nombre, detalle, icono, color, color_horario, creado').eq('id', espacio),
     ])
-    const falla = p.error ?? a.error ?? n.error
+    const falla = p.error ?? a.error ?? n.error ?? e.error
     if (falla) throw falla
+    if (!e.data!.length) return responder(400, { error: 'Ese espacio ya no existe. Elegí otro y probá de nuevo.' })
     const datos = {
+      espacios: e.data, horario: [],
       proyectos: p.data, pendientes: n.data, cronometro: null,
       actividades: a.data!.map((x) => ({ ...x, inicio: x.inicio?.slice(0, 5) ?? null, fin: x.fin?.slice(0, 5) ?? null })),
     } as Datos

@@ -1,8 +1,8 @@
 import { fechaCorta, mesLargo, rangoMes, rangoTexto, semanaDe } from '../../supabase/functions/_shared/fechas.ts'
-import type { Actividad, Color, Datos } from '../../supabase/functions/_shared/tipos.ts'
+import type { Actividad, ColorProyecto, Datos } from '../../supabase/functions/_shared/tipos.ts'
 import { duracion, enRango, ordenDia, porProyecto, textoHoras, totalMin, type FilaProyecto } from './horas.ts'
 
-export interface Grupo { proyecto: string; color: Color | 'ninguno'; items: { titulo: string; detalle: string; nota: string }[] }
+export interface Grupo { proyecto: string; color: ColorProyecto | 'ninguno'; items: { titulo: string; detalle: string; cuando: string; horas: string; nota: string }[] }
 export interface Reporte {
   espacio: string
   periodo: string; tipo: 'semana' | 'mes'; desde: string; hasta: string
@@ -13,8 +13,8 @@ export interface Reporte {
 export function armarReporte(d: Datos, tipo: 'semana' | 'mes', fecha: string, espacio: string): Reporte {
   const s = semanaDe(fecha), [desde, hasta] = tipo === 'semana' ? [s[0], s[6]] : rangoMes(fecha)
   const lista = enRango(d.actividades, desde, hasta).sort((a, b) => a.fecha.localeCompare(b.fecha) || ordenDia(a, b))
-  const agrupar = (l: Actividad[]): Grupo[] => [...d.proyectos.map((p) => ({ id: p.id as string | null, nombre: p.nombre, color: p.color as Color | 'ninguno' })), { id: null, nombre: 'Sin proyecto', color: 'ninguno' as const }]
-    .map((p) => ({ proyecto: p.nombre, color: p.color, items: l.filter((a) => a.proyecto_id === p.id).map((a) => ({ titulo: a.titulo, nota: a.nota, detalle: `${fechaCorta(a.fecha)} · ${a.inicio ? textoHoras(duracion(a)) : 'Sin hora'}` })) }))
+  const agrupar = (l: Actividad[]): Grupo[] => [...d.proyectos.map((p) => ({ id: p.id as string | null, nombre: p.nombre, color: p.color as ColorProyecto | 'ninguno' })), { id: null, nombre: 'Sin proyecto', color: 'ninguno' as const }]
+    .map((p) => ({ proyecto: p.nombre, color: p.color, items: l.filter((a) => a.proyecto_id === p.id).map((a) => ({ titulo: a.titulo, nota: a.nota, cuando: fechaCorta(a.fecha), horas: a.inicio ? textoHoras(duracion(a)) : 'Sin hora', detalle: `${fechaCorta(a.fecha)} · ${a.inicio ? textoHoras(duracion(a)) : 'Sin hora'}` })) }))
     .filter((g) => g.items.length)
   const listas = lista.filter((a) => a.estado === 'listo'), proceso = lista.filter((a) => a.estado === 'proceso')
   return {

@@ -1,3 +1,4 @@
+import { ESPACIOS_INICIALES } from '../supabase/functions/_shared/tipos.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Datos } from '../supabase/functions/_shared/tipos.ts'
@@ -7,7 +8,7 @@ import { armarReporte, textoReporte } from '../src/lib/reporte.ts'
 const f = (n: string) => readFileSync(`public/fuentes/${n}.ttf`).toString('base64')
 const fuentes = { 'figtree-400': f('figtree-400'), 'figtree-700': f('figtree-700'), 'passion-one-400': f('passion-one-400'), 'passion-one-700': f('passion-one-700') }
 const datos = (n: number, nota = 'Corrección y diseño: ¿ñandú, pingüino?'): Datos => ({
-  proyectos: [{ id: 'p', espacio: 'trabajo', nombre: 'A3Sports', color: 'naranja', creado: '' }, { id: 'q', espacio: 'trabajo', nombre: 'Kiriux', color: 'baya', creado: '' }], pendientes: [], cronometro: null,
+  proyectos: [{ id: 'p', espacio: 'trabajo', nombre: 'A3Sports', color: 'naranja', creado: '' }, { id: 'q', espacio: 'trabajo', nombre: 'Kiriux', color: 'baya', creado: '' }], pendientes: [], cronometro: null, horario: [], espacios: ESPACIOS_INICIALES,
   actividades: Array.from({ length: n }, (_, i) => ({ id: String(i), espacio: 'trabajo' as const, titulo: `Revisión ${i} de la grilla de publicaciones`, proyecto_id: i % 3 ? 'p' : null, fecha: `2026-12-${String(1 + (i % 28)).padStart(2, '0')}`, inicio: i % 5 ? '09:00' : null, fin: i % 5 ? '10:30' : null, nota: i % 2 ? nota : '', estado: i % 4 ? 'listo' : 'proceso', creado: String(i) })),
 })
 

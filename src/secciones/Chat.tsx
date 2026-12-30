@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { invertir } from '../../supabase/functions/_shared/cambios.ts'
 import { fechaCorta } from '../../supabase/functions/_shared/fechas.ts'
-import { ESPACIOS, type Cambio, type Espacio } from '../../supabase/functions/_shared/tipos.ts'
+import { type Cambio, type Espacio } from '../../supabase/functions/_shared/tipos.ts'
+import { Icono } from '../componentes/Icono.tsx'
 import { explicar } from '../datos/errores.ts'
 import { clave, supabase, url } from '../datos/supabase.ts'
 import { useApp } from '../lib/contexto.ts'
+import { hayDictado, useDictado } from '../lib/dictado.ts'
 
 interface Mensaje { rol: 'yo' | 'claude'; texto: string; cambios?: Cambio[]; deshecho?: boolean }
-
-interface Reconocedor { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; abort(): void
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
-const Dictado = ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Reconocedor) | undefined
 
 function describir(c: Cambio): string {
   const verbo = (m: string, f = m) => (!c.antes ? (c.tabla === 'actividades' ? f : m) : '')
@@ -42,46 +40,25 @@ async function preguntar(mensajes: Mensaje[], espacio: Espacio, signal: AbortSig
   return j
 }
 
-export function Chat({ pedido, boton: conBoton }: { pedido: { texto: string; llave: number } | null; boton: boolean }) {
-  const { guardar, espacio } = useApp()
+export function Chat() {
+  const { guardar, espacio, esp } = useApp()
   const [abierto, setAbierto] = useState(false), [texto, setTexto] = useState(''), [mensajes, setMensajes] = useState<Mensaje[]>([])
-  const [pensando, setPensando] = useState(false), [error, setError] = useState(''), [oyendo, setOyendo] = useState(false)
-  const corte = useRef<AbortController | null>(null), voz = useRef<Reconocedor | null>(null)
+  const [pensando, setPensando] = useState(false), [error, setError] = useState('')
+  const { oyendo, dictar, parar, cortar } = useDictado(texto, setTexto, setError)
+  const corte = useRef<AbortController | null>(null)
   const lista = useRef<HTMLDivElement>(null), caja = useRef<HTMLTextAreaElement>(null), boton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => { lista.current?.scrollTo({ top: lista.current.scrollHeight }) }, [mensajes, pensando, abierto])
   useEffect(() => { if (abierto) caja.current?.focus() }, [abierto])
-  useEffect(() => () => { voz.current?.abort(); corte.current?.abort() }, [])
+  useEffect(() => () => corte.current?.abort(), [])
 
-  const cerrar = () => { voz.current?.stop(); setAbierto(false); setTimeout(() => boton.current?.focus()) }
-
-  function dictar() {
-    if (oyendo) { voz.current?.stop(); return }
-    const v = new Dictado!(), base = texto ? `${texto.trimEnd()} ` : ''
-    Object.assign(v, { lang: 'es-CR', continuous: true, interimResults: true })
-    v.onresult = (e) => { if (voz.current === v) setTexto(base + Array.from(e.results, (r) => r[0].transcript.trim()).join(' ')) }
-    v.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('El navegador no tiene permiso para usar el micrófono. Activalo en la configuración del sitio.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') setError('El dictado se cortó. Probá de nuevo o escribilo.') }
-    v.onend = () => { if (voz.current === v) voz.current = null; setOyendo(false) }
-    voz.current = v
-    setError('')
-    try { v.start(); setOyendo(true) } catch { setError('No se pudo empezar el dictado. Probá de nuevo.') }
-  }
-
-  // Lo que se escribe en la tarjeta de Inicio. Si ya había algo a medias, se junta y no se envía solo.
-  const atendido = useRef(0)
-  useEffect(() => {
-    if (!pedido || atendido.current === pedido.llave) return
-    atendido.current = pedido.llave
-    setAbierto(true)
-    if (supabase && !texto.trim() && !pensando) void enviar(undefined, pedido.texto)
-    else setTexto((t) => `${t.trimEnd()} ${pedido.texto}`.trim())
-  }, [pedido])
+  const cerrar = () => { parar(); setAbierto(false); setTimeout(() => boton.current?.focus()) }
 
   async function enviar(e?: FormEvent, t = texto) {
     e?.preventDefault()
     const dicho = t.trim()
     if (!dicho || pensando) return
-    if (voz.current) { const v = voz.current; voz.current = null; v.abort() }
+    cortar()
     const nuevos: Mensaje[] = [...mensajes, { rol: 'yo', texto: dicho }]
     const devolver = () => { setMensajes(mensajes); setTexto((t) => (t.trim() ? `${dicho} ${t}` : dicho)) }
     setMensajes(nuevos); setTexto(''); setError('')
@@ -107,12 +84,12 @@ export function Chat({ pedido, boton: conBoton }: { pedido: { texto: string; lla
     } catch (x) { setError(explicar(x)) }
   }
 
-  if (!abierto) return conBoton && <button ref={boton} className="boton baya chat-boton" onClick={() => setAbierto(true)}>Contale a Claude</button>
+  if (!abierto) return <button ref={boton} className="boton baya chat-boton" title="Contale a Claude" aria-label="Contale a Claude" onClick={() => setAbierto(true)}><Icono nombre="chat" t={26} /></button>
   return (
     <section className="chat" role="dialog" aria-label="Contale a Claude" onKeyDown={(e) => { if (e.key === 'Escape') cerrar() }}>
       <div className="chat-cabeza c-baya"><h2>Contale a Claude</h2><button className="enlace blanco boton redondo baya" aria-label="Cerrar chat" onClick={cerrar}>✕</button></div>
       <div className="chat-lista" ref={lista} aria-live="polite" tabIndex={0} role="log" aria-label="Conversación">
-        {!mensajes.length && <p>{supabase ? `Contame qué hiciste hoy y lo anoto en ${ESPACIOS[espacio].nombre}. Por ejemplo: ${EJEMPLO[espacio]}` : 'El chat necesita Supabase y una clave de la API de Claude. Seguí los pasos del README para activarlo.'}</p>}
+        {!mensajes.length && <p>{supabase ? `Contame qué hiciste hoy y lo anoto en ${esp.nombre}. Por ejemplo: ${EJEMPLO[espacio] ?? EJEMPLO.trabajo}` : 'El chat necesita Supabase y una clave de la API de Claude. Seguí los pasos del README para activarlo.'}</p>}
         {mensajes.map((m, i) => (
           <div key={i} style={{ display: 'contents' }}>
             <p className={`globo ${m.rol}`}><span className="solo-lector">{m.rol === 'yo' ? 'Vos: ' : 'Claude: '}</span>{m.texto}</p>
@@ -131,7 +108,7 @@ export function Chat({ pedido, boton: conBoton }: { pedido: { texto: string; lla
         <label><span className="solo-lector">Mensaje</span>
           <textarea ref={caja} rows={1} maxLength={10000} disabled={!supabase} placeholder={oyendo ? 'Te escucho…' : 'Contame qué hiciste'} value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar() } }} /></label>
-        {Dictado && <button type="button" className={`boton redondo ${oyendo ? 'naranja' : 'borde'}`} disabled={!supabase || pensando} aria-pressed={oyendo} aria-label={oyendo ? 'Dejar de dictar' : 'Dictar'} onClick={dictar}>
+        {hayDictado && <button type="button" className={`boton redondo ${oyendo ? 'naranja' : 'borde'}`} disabled={!supabase || pensando} aria-pressed={oyendo} aria-label={oyendo ? 'Dejar de dictar' : 'Dictar'} onClick={dictar}>
           <svg width="18" height="22" viewBox="0 0 18 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="6" y="1" width="6" height="12" rx="3" /><path d="M2 10a7 7 0 0 0 14 0M9 17v4" /></svg>
         </button>}
         {/* Las llaves evitan que React reutilice el botón y el clic en «Detener» termine enviando. */}

@@ -1,5 +1,5 @@
 import { createContext, use } from 'react'
-import type { Actividad, Cambio, Datos, Espacio } from '../../supabase/functions/_shared/tipos.ts'
+import type { Actividad, Cambio, Datos, Espacio, EspacioDato } from '../../supabase/functions/_shared/tipos.ts'
 
 export interface Aviso { mensaje: string; accion?: string; alTocar?: () => void }
 /** Lo que se pasa al formulario de actividad. */
@@ -14,10 +14,13 @@ export interface Borrador extends Partial<Omit<Actividad, 'id' | 'creado'>> {
 }
 export interface Contexto {
   espacio: Espacio
+  esp: EspacioDato
   /** Lo del espacio abierto. */
   datos: Datos
   /** Lo de todos los espacios. */
   todo: Datos
+  /** El espacio libre de la portada, para «EnPortada». */
+  portada: HTMLElement | null
   hoy: string
   hora: string
   /** Guarda y, si hay mensaje, avisa (con «Deshacer» salvo que se diga que no). Lanza si falla. */
@@ -28,7 +31,6 @@ export interface Contexto {
   /** Abre el formulario. Si el borrador es de otro espacio, cambia a ese. */
   anotar: (b?: Borrador) => void
   /** Abre el chat y le manda este texto. */
-  contarle: (texto: string) => void
   verPendiente: (id: string) => void
   irA: (fecha: string, modo?: 'dia' | 'semana' | 'mes') => void
 }

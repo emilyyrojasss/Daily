@@ -4,9 +4,9 @@
 @font-face { font-family: 'Passion One'; src: url('/fuentes/passion-one-700.ttf'); font-weight: 700; font-display: swap; }
 
 :root {
-  --baya: #761543; --frambuesa: #B12556; --naranja: #D25F27;
-  --ocre: #DBA952; --oliva: #D3C342; --lavanda: #B998C5;
-  --blanco: #fff; --negro: #000;
+  --baya: #800244; --frambuesa: #C20158; --naranja: #E35602;
+  --ocre: #E3A73E; --oliva: #D4C10F; --lavanda: #D2A8DA;
+  --crema: #F4F1E9; --linea: var(--lavanda); --gris: #6F5A62; --acento: var(--frambuesa); --blanco: #fff; --negro: #000;
   --titulos: 'berthold-block-w1g', 'Passion One', sans-serif;
   --texto: 'tt-commons-pro', 'Figtree', sans-serif;
   --t-titulo: clamp(38px, 4.4vw, 80px);
@@ -14,13 +14,16 @@
   --t-l: clamp(26px, 2.2vw, 42px);
   --t-m: 20px; --t-cuerpo: 17px; --t-chico: 13px;
   --aire: 24px; --margen: 20px; --radio: 20px;
+  --suave: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
-html { background: var(--lavanda); -webkit-text-size-adjust: 100%; }
+html { background: var(--crema); -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 400 var(--t-cuerpo)/1.35 var(--texto); color: var(--negro); }
-h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3, .numero { font-family: var(--titulos); font-weight: 400; line-height: 1.05; }
+h1 { color: var(--baya); }
+h2, h3 { font-family: var(--texto); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 h1 { font-size: var(--t-xl); }
 h2 { font-size: var(--t-m); }
 h3 { font-size: var(--t-cuerpo); }
@@ -28,7 +31,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
 button:disabled { cursor: default; }
 /* Doble anillo: se ve sobre blanco y sobre cualquier color de la paleta. */
-:focus-visible { outline: 3px solid var(--negro); outline-offset: 2px; box-shadow: 0 0 0 2px var(--blanco); }
+:focus-visible { outline: 3px solid var(--baya); outline-offset: 2px; box-shadow: 0 0 0 2px var(--blanco); }
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chico { font-size: var(--t-chico); }
 
@@ -41,41 +44,48 @@ button:disabled { cursor: default; }
 .c-lavanda { background: var(--lavanda); color: var(--blanco); }
 .c-ninguno { background: var(--negro); color: var(--blanco); }
 
+/* El mismo color, en la letra. */
+.t-baya { color: var(--baya); } .t-frambuesa { color: var(--frambuesa); } .t-naranja { color: var(--naranja); } .t-ocre { color: var(--ocre); } .t-oliva { color: var(--oliva); } .t-lavanda { color: var(--lavanda); } 
+
+/* Color plano: los seis de la paleta, blanco, negro y un solo crema de fondo. Sin tonos derivados. Los mismos colores en los tres espacios. */
+.gris { color: inherit; }
+
 /* :where deja que un color de la paleta le gane al blanco. */
 :where(.panel) { background: var(--blanco); border-radius: var(--radio); padding: var(--margen); min-width: 0; }
 .panel-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 
-.boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border-radius: 999px; font-weight: 700; text-align: center; background: var(--frambuesa); color: var(--blanco); }
-.boton:hover:not(:disabled) { background: var(--baya); }
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border-radius: 999px; font-weight: 700; text-align: center; background: var(--acento); color: var(--blanco); transition: scale .2s var(--suave); }
+button:active:not(:disabled) { scale: .97; }
+.boton:hover:not(:disabled) { text-decoration: underline; }
 .boton.naranja { background: var(--naranja); }
-.boton.naranja:hover:not(:disabled) { background: var(--baya); }
 .boton.baya { background: var(--baya); }
-.boton.baya:hover:not(:disabled) { background: var(--frambuesa); }
-.boton.borde { background: var(--blanco); color: var(--negro); border: 1px solid var(--lavanda); font-weight: 400; }
-.boton.borde:hover:not(:disabled) { background: var(--blanco); border-color: var(--frambuesa); }
+.boton.borde { background: var(--blanco); color: var(--acento); border: 2px solid var(--acento); padding-block: 6px; }
+.boton.blanco:not(.enlace) { background: var(--blanco); color: var(--acento); }
 .boton.redondo { width: 44px; padding: 0; flex: none; }
 .enlace { min-height: 44px; padding: 0; color: var(--baya); }
+.enlace:focus-visible { border-radius: 10px; }
 .enlace:hover { text-decoration: underline; }
 .enlace.blanco { color: var(--blanco); }
 
-.selector { display: inline-flex; gap: 2px; }
-.selector button { min-height: 44px; padding: 0 16px; border-radius: 999px; }
-.selector button:hover { text-decoration: underline; }
-.selector button[aria-pressed='true'] { background: var(--baya); color: var(--blanco); text-decoration: none; }
+.selector { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--blanco); }
+.selector button { min-height: 44px; padding: 0 18px; border-radius: 999px; text-align: center; }
+.selector button[aria-pressed='true'] { background: var(--acento); color: var(--blanco); font-weight: 700; }
 
 .campo { display: grid; gap: 6px; }
 .campo > span, .campo > label, legend { font-size: var(--t-chico); }
-input:not([type='checkbox']), select, textarea { width: 100%; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid var(--lavanda); border-radius: 14px; background: var(--blanco); color: var(--negro); }
-input::placeholder, textarea::placeholder { color: var(--negro); opacity: 1; }
-select { appearance: none; padding-right: 36px; background: var(--blanco) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23761543' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+input:not([type='checkbox']), select, textarea { width: 100%; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid transparent; border-radius: 14px; background-color: var(--blanco); color: var(--negro); }
+.hoja-blanca :is(input:not([type='checkbox']), select, textarea) { background-color: var(--crema); }
+.hoja-blanca dialog :is(input:not([type='checkbox']), select, textarea) { background-color: var(--blanco); }
+input::placeholder, textarea::placeholder { color: var(--gris); opacity: 1; }
+select { appearance: none; padding-right: 36px; background: var(--blanco) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23800244' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
 input[type='date'], input[type='time'] { appearance: none; -webkit-appearance: none; }
 textarea { resize: vertical; min-height: 96px; }
 .error { color: var(--baya); font-weight: 700; }
 .vacio { padding: 12px 0; }
 .punto { width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block; }
 
-dialog { border: 0; padding: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; border-radius: var(--radio); background: var(--blanco); color: var(--negro); }
-dialog::backdrop { background: var(--lavanda); }
+dialog { border: 0; padding: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; border-radius: 28px; background: var(--crema); color: var(--negro); }
+dialog::backdrop { background: rgba(30, 15, 10, .32); }
 .ventana { padding: var(--margen); display: grid; gap: 16px; }
 .ventana-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .fila { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
@@ -83,4 +93,8 @@ dialog::backdrop { background: var(--lavanda); }
 .pie { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .pie .derecha { margin-left: auto; }
 
+dialog[open] { animation: hoja .4s var(--suave); }
+@keyframes hoja { from { translate: 0 40px; opacity: 0; } }
+/* En celular las ventanas suben desde abajo, como hojas. */
+@media (max-width: 699px) { dialog { width: 100%; margin: auto 0 0; max-height: calc(100dvh - 40px); border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

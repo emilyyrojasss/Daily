@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
-import { COLORES } from '../../supabase/functions/_shared/tipos.ts'
+import { COLORES, type ColorProyecto } from '../../supabase/functions/_shared/tipos.ts'
+import { codigoDe, letraSobre } from './color.ts'
 import { textoHoras } from './horas.ts'
 import type { Grupo, Reporte } from './reporte.ts'
 
@@ -27,7 +28,6 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
   doc.setProperties({ title: `My Daily, ${r.espacio}: ${r.periodo}` })
   doc.setLanguage('es')
   const W = 612, H = 792, M = 44, ancho = W - 2 * M, PISO = H - 56
-  const color = (c: string) => (c === 'ninguno' ? '#000000' : COLORES[c as keyof typeof COLORES])
   let y = 0
   const letra = (f: 'Texto' | 'Titulos', peso: 'normal' | 'bold', t: number, c = '#000000') => { doc.setFont(f, peso); doc.setFontSize(t); doc.setTextColor(c) }
   const partir = (s: string, w: number): string[] => doc.splitTextToSize(s, w)
@@ -43,11 +43,11 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
   y = altoCab + 22
 
   // Totales
-  const cajas = [['Total', textoHoras(r.minutos), 'naranja'], ['Terminadas', String(r.listas), 'oliva'], ['En proceso', String(r.proceso), 'ocre']]
+  const cajas: [string, string, ColorProyecto][] = [['Total', textoHoras(r.minutos), 'naranja'], ['Terminadas', String(r.listas), 'oliva'], ['En proceso', String(r.proceso), 'ocre']]
   const w = (ancho - 24) / 3
   cajas.forEach(([t, v, c], i) => {
     const x = M + i * (w + 12)
-    doc.setFillColor(color(c)); doc.roundedRect(x, y, w, 72, 14, 14, 'F')
+    doc.setFillColor(codigoDe(c)); doc.roundedRect(x, y, w, 72, 14, 14, 'F')
     letra('Texto', 'bold', 13, '#ffffff'); doc.text(t, x + 14, y + 24)
     letra('Titulos', 'bold', 27, '#ffffff'); doc.text(v, x + 14, y + 56)
   })
@@ -63,7 +63,7 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
     const n = partir(p.nombre, 130), alto = Math.max(24, n.length * 15 + 9)
     caber(alto)
     letra('Texto', 'bold', 12); doc.text(n, M, y + 13)
-    doc.setFillColor(color(p.color))
+    doc.setFillColor(codigoDe(p.color))
     doc.roundedRect(M + 142, y + 3, Math.max(12, (p.minutos / mayor) * (ancho - 142 - 86)), 12, 6, 6, 'F')
     letra('Texto', 'normal', 12); doc.text(textoHoras(p.minutos), W - M, y + 13, { align: 'right' })
     y += alto
@@ -82,8 +82,8 @@ export function crearPDF(r: Reporte, fuentes: Fuentes): jsPDF {
         // El bloque va entero; solo una nota más larga que una página se reparte.
         caber(completo <= PISO - M ? completo : fijo + 28)
         if (i === 0) {
-          doc.setFillColor(color(g.color)); doc.roundedRect(M, y, ancho, 24, 12, 12, 'F')
-          letra('Texto', 'bold', 12, '#ffffff'); doc.text(partir(g.proyecto, ancho - 30)[0], M + 14, y + 16)
+          doc.setFillColor(codigoDe(g.color)); doc.roundedRect(M, y, ancho, 24, 12, 12, 'F')
+          letra('Texto', 'bold', 12, letraSobre(codigoDe(g.color))); doc.text(partir(g.proyecto, ancho - 30)[0], M + 14, y + 16)
           y += cabeza
         }
         letra('Texto', 'bold', 12); doc.text(t, M + 14, y + 10)

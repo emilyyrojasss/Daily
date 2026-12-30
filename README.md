@@ -9,14 +9,14 @@ npm install
 npm run dev
 ```
 
-Sin claves de Supabase abre en **modo de prueba**: todo funciona menos el chat y el recordatorio, y los datos quedan solo en ese navegador.
+Sin claves de Supabase abre en **modo de prueba**: todo funciona menos el chat con Claude y el recordatorio, y los datos quedan solo en ese navegador. Ese modo existe solo con `npm run dev`: **la web publicada nunca abre sin cuenta**. Para ver la pantalla de entrada sin Supabase, abrí `http://localhost:5173/?entrada`.
 
 Para revisar el código: `npm test`, `npm run tipos` y `npm run build`.
 
 ## 1. Supabase
 
 1. Creá un proyecto en [supabase.com](https://supabase.com).
-2. En **Authentication > Sign In / Providers**, dejá activo Email y **desactivá el registro** de usuarios nuevos.
+2. En **Authentication > Sign In / Providers**, dejá activo Email y **desactivá el registro** de usuarios nuevos (*Allow new users to sign up*). Es lo que impide que otra persona se cree una cuenta.
 3. En **Authentication > Users > Add user**, creá tu usuario con correo y contraseña, y marcá *Auto Confirm User*.
 4. Conectá la carpeta y creá las tablas:
 
@@ -31,7 +31,9 @@ Para revisar el código: `npm test`, `npm run tipos` y `npm run build`.
 
 Nunca pongás la *secret key* ni la contraseña de la base de datos en este proyecto.
 
-## 2. Chat con Claude
+## 2. Chat con Claude (opcional)
+
+El botón del micrófono ya sirve sin esto: pasa la voz a texto con el navegador y divide el texto en tareas dentro de la app, sin IA ni costo. En Chrome, el audio pasa por el servicio de voz de Google. El chat con Claude lo reemplaza si ponés `VITE_CHAT=si` en `.env.local` y en el hosting, además de estos pasos:
 
 1. Creá una clave en la [consola de Anthropic](https://platform.claude.com) y cargale saldo. Conviene ponerle un límite de gasto mensual.
 2. Guardala como secreto en Supabase, desde **Edge Functions > Secrets**, con el nombre `ANTHROPIC_API_KEY`. Así no queda en el historial de la terminal.
@@ -43,7 +45,7 @@ Nunca pongás la *secret key* ni la contraseña de la base de datos en este proy
 
 Usa el modelo `claude-opus-5-6`, que requiere que Anthropic retenga los datos 30 días. Para cambiarlo, agregá el secreto `ANTHROPIC_MODEL`. Si el modelo rechaza un mensaje por error, otro modelo de Claude lo retoma automáticamente.
 
-Con cada mensaje se envían a Claude tus proyectos, tus pendientes (hasta 200) y tus últimas 150 actividades del espacio que tengás abierto (Trabajo, La U o Personal).
+Con cada mensaje se envían a Claude tus proyectos, tus pendientes (hasta 200) y tus últimas 150 actividades del espacio que tengás abierto (por ejemplo, Trabajo).
 
 ## 3. Publicarla
 
@@ -55,7 +57,7 @@ Sirve cualquier hosting de sitios estáticos con HTTPS. En Cloudflare Pages o si
 Después:
 
 1. En **Adobe Fonts**, agregá el dominio al kit `lbt4amb`. Si no, la app usa Passion One y Figtree.
-2. En Supabase, **Authentication > URL Configuration**, poné el dominio como *Site URL*.
+2. En Supabase, **Authentication > URL Configuration**, poné el dominio como *Site URL*. También lo usa el enlace de «Olvidé mi contraseña».
 3. Para tenerla en el Dock: en Safari, **Archivo > Agregar al Dock**; en Chrome, el ícono de instalar en la barra de direcciones.
 
 ## 4. Recordatorio de las 5:05 p. m.
@@ -89,3 +91,7 @@ Después:
 Todo lo que se guarda pasa por la función `aplicar_cambios` de la base: o entra completo o no entra nada, y por eso «Deshacer» puede revertir varios cambios juntos.
 
 El PDF usa Passion One y Figtree porque Adobe Fonts no entrega los archivos de sus fuentes. Las dos tienen licencia libre (OFL).
+
+## Mi horario
+
+En Inicio está el horario semanal: lo que se repite todas las semanas, de los tres espacios juntos. Es un plan, así que no suma horas en la bitácora ni en los reportes. Se guarda en la tabla `horario`.

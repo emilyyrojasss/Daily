@@ -1,22 +1,39 @@
-const TRAZOS = {
-  inicio: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
-  calendario: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',
-  pendientes: 'M3 6l2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9M4 21h2',
-  proyectos: 'M3 5h6l2 3h10v12H3z',
-  semanas: 'M4 21V11M10 21V4M16 21v-7M22 21H2',
-  historial: 'M4 12a8 8 0 1 0 2.5-5.8M4 3v4h4M12 8v5l3 2',
-  trabajo: 'M3 8h18v12H3zM8 8V4h8v4M3 13h18',
-  u: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6',
-  personal: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',
-  listo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6',
-  buscar: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
-  reporte: 'M6 2h9l4 4v16H6zM9 11h7M9 15h7M9 7h3',
-  lados: 'M3 4h18v16H3zM9 4v16',
-  campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-  salir: 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9',
-} as const
-export type NombreIcono = keyof typeof TRAZOS
+const c = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`
 
-export const Icono = ({ nombre, t = 22 }: { nombre: NombreIcono; t?: number }) => (
-  <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS[nombre]} /></svg>
-)
+/** Íconos rellenos: primero la figura (lo que queda adentro de otra se recorta) y después, si hace falta, un trazo grueso. */
+const FIGURAS = {
+  inicio: ['M12 2.8L2.2 11.2H5V21h5v-6h4v6h5v-9.8h2.8z'],
+  calendario: ['M4 5.5h16V9H4zM4 11.6h16V20.5H4z', 'M8 3v3M16 3v3'],
+  pendientes: [`${c(5, 5.5, 1.9)}${c(5, 12, 1.9)}${c(5, 18.5, 1.9)}M10.5 4.6h10v1.8h-10zM10.5 11.1h10v1.8h-10zM10.5 17.6h10v1.8h-10z`],
+  proyectos: ['M3 5h6.5l2.2 2.8H21V19.5H3z'],
+  historial: [`${c(12, 12, 9.3)}M10.7 6.2h2.6v5l3.6 2.1-1.3 2.3-4.9-2.9z`],
+  trabajo: ['M3 8h18v4.2H3zM3 14.8h6.8v1.9h4.4v-1.9H21V20.3H3z', 'M8.5 7.5V4.5h7v3'],
+  u: ['M12 4.2L1.8 9 12 13.8 22.2 9zM6 13.6l6 2.8 6-2.8v3.6c-3 2.6-9 2.6-12 0z', 'M21.6 10v5.5'],
+  personal: ['M12 20.5s-9-5.4-9-11.7A4.9 4.9 0 0 1 12 6.2 4.9 4.9 0 0 1 21 8.8c0 6.3-9 11.7-9 11.7z'],
+  libro: ['M10.9 6.2C9 4.8 6 4.2 2.7 4.2v14c3.3 0 6.3.6 8.2 2zM13.1 6.2c1.9-1.4 4.9-2 8.2-2v14c-3.3 0-6.3.6-8.2 2z'],
+  estrella: ['M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z'],
+  casa: ['M12 2.8L2.2 11.2H5V21h14v-9.8h2.8zM9.5 12h5v5h-5z'],
+  camara: [`M3 7h5l2-3h4l2 3h5v13H3z${c(12, 13.2, 4.5)}${c(12, 13.2, 2)}`],
+  dinero: [`M2.5 6h19v12h-19z${c(12, 12, 3.3)}${c(5.8, 12, 1.2)}${c(18.2, 12, 1.2)}`],
+  listo: [`${c(12, 12, 9.3)}M6.6 12.3l1.9-1.9 2.6 2.6 4.7-5 2 1.9-6.7 7.1z`],
+  microfono: ['M12 2.5a3.2 3.2 0 0 0-3.2 3.2V11a3.2 3.2 0 0 0 6.4 0V5.7A3.2 3.2 0 0 0 12 2.5z', 'M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6'],
+  parar: ['M7 7h10v10H7z'],
+  editar: ['M3.5 20.5l1-4.8L13.8 6.4l3.8 3.8-9.3 9.3zM15.7 4.5l1.1-1.1a1.2 1.2 0 0 1 1.7 0l2.1 2.1a1.2 1.2 0 0 1 0 1.7l-1.1 1.1z'],
+  ir: ['', 'M7 17L17 7M8 7h9v9'],
+  reporte: ['M5 2.5h9.5L19 7v14.5H5zM8.3 9.8h7.4v2.4H8.3zM8.3 14.8h7.4v2.4H8.3z'],
+  campana: ['M4.8 17.3c1.4-1.3 1.7-2.6 1.7-6.5a5.5 5.5 0 0 1 11 0c0 3.9.3 5.2 1.7 6.5zM9.7 20h4.6a2.3 1.8 0 0 1-4.6 0z', 'M12 3.5v1'],
+  empezar: ['M8 5l11 7-11 7z'],
+  chat: [`M4 4h16v12.5h-8l-5 4v-4H4z${c(8, 10.2, 1.5)}${c(12, 10.2, 1.5)}${c(16, 10.2, 1.5)}`],
+  salir: ['M4 3.5h7.5v17H4z', 'M15 12h6M18.5 8.5L22 12l-3.5 3.5'],
+} as const satisfies Record<string, readonly [string, string?]>
+export type NombreIcono = keyof typeof FIGURAS
+
+export function Icono({ nombre, t = 22 }: { nombre: NombreIcono; t?: number }) {
+  const [figura, trazo] = FIGURAS[nombre] as readonly [string, string?]
+  return (
+    <svg width={t} height={t} viewBox="0 0 24 24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {figura && <path d={figura} fill="currentColor" fillRule="evenodd" />}
+      {trazo && <path d={trazo} fill="none" strokeWidth="2.2" />}
+    </svg>
+  )
+}

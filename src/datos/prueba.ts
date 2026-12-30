@@ -1,19 +1,19 @@
 // Modo de prueba: se usa solo cuando no hay claves de Supabase. Guarda en este navegador.
 import { aplicarCambios } from '../../supabase/functions/_shared/cambios.ts'
-import type { Datos } from '../../supabase/functions/_shared/tipos.ts'
+import { ESPACIOS_INICIALES, type Datos } from '../../supabase/functions/_shared/tipos.ts'
 import type { Origen } from './almacen.ts'
 
 const LLAVE = 'my-daily-prueba'
 
 // Vacía a propósito: esto se publica y lo puede ver cualquiera que abra la web.
-const iniciales = (): Datos => ({ proyectos: [], actividades: [], pendientes: [], cronometro: null })
+const iniciales = (): Datos => ({ espacios: ESPACIOS_INICIALES, proyectos: [], actividades: [], pendientes: [], cronometro: null, horario: [] })
 
 function leer(): Datos {
   const s = localStorage.getItem(LLAVE)
   if (s) {
     // Lo que se anotó antes de que hubiera espacios es de Trabajo.
     const d: Datos = JSON.parse(s), con = <T extends object>(x: T): T => ({ espacio: 'trabajo', ...x })
-    return { proyectos: d.proyectos.map(con), actividades: d.actividades.map(con), pendientes: d.pendientes.map(con), cronometro: d.cronometro && con(d.cronometro) }
+    return { espacios: d.espacios?.length ? d.espacios : ESPACIOS_INICIALES, proyectos: d.proyectos.map(con), actividades: d.actividades.map(con), pendientes: d.pendientes.map(con), cronometro: d.cronometro && con(d.cronometro), horario: (d.horario ?? []).map((b) => ({ ...b, color: b.color ?? null })) }
   }
   const d = iniciales()
   localStorage.setItem(LLAVE, JSON.stringify(d))

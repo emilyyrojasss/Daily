@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { horaDe } from '../../supabase/functions/_shared/fechas.ts'
-import { ESPACIOS, type Cronometro as Dato } from '../../supabase/functions/_shared/tipos.ts'
+import type { Cronometro as Dato } from '../../supabase/functions/_shared/tipos.ts'
 import { validarActividad } from '../../supabase/functions/_shared/validar.ts'
 import { CampoProyecto, resolverProyecto, type ValorProyecto } from '../componentes/CampoProyecto.tsx'
 import { explicar } from '../datos/errores.ts'
 import { useApp } from '../lib/contexto.ts'
+import { espacioDe } from '../lib/espacios.ts'
 import { terminar, textoTiempo } from '../lib/cronometro.ts'
 
 export function Cronometro() {
@@ -31,7 +32,7 @@ function Quieto() {
       <form className="cronometro-dentro" onSubmit={empezar}>
         <label className="campo crece"><span className="solo-lector">¿En qué vas a trabajar?</span><input maxLength={200} placeholder="¿En qué vas a trabajar?" value={titulo} onChange={(e) => setTitulo(e.target.value)} /></label>
         <CampoProyecto oculta valor={valor} alCambiar={(p) => { setProyecto(p); setError('') }} />
-        <button className="boton borde" disabled={ocupado}>Empezar</button>
+        <button className="boton" disabled={ocupado}>Empezar</button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
     </section>
@@ -42,7 +43,7 @@ function Andando({ c }: { c: Dato }) {
   const { todo, espacio, intentar, anotar } = useApp()
   const [ahora, setAhora] = useState(Date.now), [ocupado, setOcupado] = useState(false)
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t) }, [])
-  const nombre = [c.espacio !== espacio && ESPACIOS[c.espacio].nombre, todo.proyectos.find((p) => p.id === c.proyecto_id)?.nombre].filter(Boolean).join(' · ')
+  const nombre = [c.espacio !== espacio && espacioDe(todo, c.espacio).nombre, todo.proyectos.find((p) => p.id === c.proyecto_id)?.nombre].filter(Boolean).join(' · ')
 
   async function fin() {
     const r = terminar(c, new Date())

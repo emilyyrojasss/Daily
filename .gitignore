@@ -9,3 +9,6 @@ supabase/.temp
 supabase/.branches
 # Tiene datos reales del trabajo: se queda solo en esta compu
 supabase/datos_iniciales.sql
+
+# Datos personales: nunca se suben.
+privado/

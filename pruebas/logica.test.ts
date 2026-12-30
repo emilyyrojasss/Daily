@@ -1,9 +1,14 @@
+import { ESPACIOS_INICIALES } from '../supabase/functions/_shared/tipos.ts'
+import { validarBloque } from '../supabase/functions/_shared/validar.ts'
+import type { Bloque } from '../supabase/functions/_shared/tipos.ts'
+import { ahoraYSigue, minutosHorario, tituloCorto } from '../src/lib/horas.ts'
 import { expect, test } from 'vitest'
 import type { Actividad, Datos } from '../supabase/functions/_shared/tipos.ts'
-import { aplicarCambios, invertir, quitarProyecto, soloEspacio } from '../supabase/functions/_shared/cambios.ts'
+import { aplicarCambios, invertir, quitarProyecto, soloEspacio, quitarEspacio } from '../supabase/functions/_shared/cambios.ts'
 import * as f from '../supabase/functions/_shared/fechas.ts'
-import { validarActividad, validarProyecto } from '../supabase/functions/_shared/validar.ts'
+import { validarActividad, validarProyecto, validarEspacio } from '../supabase/functions/_shared/validar.ts'
 import { terminar, textoTiempo } from '../src/lib/cronometro.ts'
+import { codigoDe, leerCodigo, letraSobre } from '../src/lib/color.ts'
 import { coloresDelDia, enRango, porProyecto, proponerHoras, textoHoras, totalMin } from '../src/lib/horas.ts'
 import { ubicar } from '../src/lib/traslapes.ts'
 
@@ -11,7 +16,7 @@ let n = 0
 const act = (inicio: string | null, fin: string | null, x: Partial<Actividad> = {}): Actividad =>
   ({ id: `a${++n}`, espacio: 'trabajo', titulo: 't', proyecto_id: null, fecha: '2026-12-28', inicio, fin, nota: '', estado: 'listo', creado: String(n).padStart(4, '0'), ...x })
 const P = { id: 'p', espacio: 'trabajo' as const, nombre: 'Uno', color: 'baya' as const, creado: '' }
-const datos = (x: Partial<Datos> = {}): Datos => ({ proyectos: [P], actividades: [], pendientes: [], cronometro: null, ...x })
+const datos = (x: Partial<Datos> = {}): Datos => ({ proyectos: [P], actividades: [], pendientes: [], cronometro: null, horario: [], espacios: ESPACIOS_INICIALES, ...x })
 
 test('horas: suma, texto, proyectos en cero y sin proyecto', () => {
   const l = [act('09:00', '12:00', { proyecto_id: 'p' }), act('13:15', '14:00'), act(null, null)]
@@ -102,4 +107,50 @@ test('cada espacio muestra solo lo suyo', () => {
   expect(validarProyecto({ ...P, id: 'r', espacio: 'personal' }, d).nombre).toBe('Uno') // el nombre se puede repetir en otro espacio
   expect(() => validarProyecto({ ...P, id: 'r' }, d)).toThrow(/Ya tenés/)
   expect(() => validarActividad(act(null, null, { proyecto_id: 'q' }), d)).toThrow(/proyecto/)
+})
+test('el título corto quita el proyecto del final y nada más', () => {
+  expect(tituloCorto('Creación del calendario de publicaciones de A3Sports', 'A3Sports')).toBe('Creación del calendario')
+  expect(tituloCorto('Reunión A3Sports', 'A3Sports')).toBe('Reunión A3Sports')
+  expect(tituloCorto('A3Sports', 'A3Sports')).toBe('A3Sports')
+  expect(tituloCorto('Posts de Kiriux', undefined)).toBe('Posts de Kiriux')
+  expect(tituloCorto('Reservas (demostración)')).toBe('Reservas')
+  expect(tituloCorto('(solo paréntesis)')).toBe('(solo paréntesis)')
+  expect(tituloCorto('Íconos nuevos en toda la app y subida a GitHub')).toBe('Íconos nuevos en toda la app')
+  expect(tituloCorto('Pruebas en el emulador de Android')).toBe('Pruebas en el emulador')
+  expect(tituloCorto('Pruebas en el emulador de Android', undefined, true)).toBe('Pruebas')
+  expect(tituloCorto('Primera revisión general del front-end', undefined, true)).toBe('Primera revisión general')
+  expect(tituloCorto('Primera revisión general del front-end de la app de A3Sports', 'A3Sports')).toBe('Primera revisión general')
+  expect(tituloCorto('Reunión, después almuerzo y llamadas varias')).toBe('Reunión, después almuerzo')
+  expect(tituloCorto('Unapalabralarguísimasinningúnespacio')).toBe('Unapalabralarguísimasinningúnespacio')
+})
+
+test('horario semanal: horas, lo de ahora y lo que sigue', () => {
+  const b = (titulo: string, dias: number[], inicio: string, fin: string): Bloque => ({ id: titulo, espacio: 'u', titulo, color: null, dias, inicio, fin, creado: '' })
+  const h = [b('Tarde', [1], '13:00', '15:30'), b('Clase', [1, 3], '08:00', '10:00')]
+  expect(minutosHorario(h)).toBe(390)
+  expect(ahoraYSigue(h, 1, '08:00')).toMatchObject({ ahora: { titulo: 'Clase' }, sigue: { titulo: 'Tarde' } })
+  expect(ahoraYSigue(h, 1, '10:00')).toEqual({ ahora: undefined, sigue: h[0] })
+  expect(ahoraYSigue(h, 2, '08:00')).toEqual({ ahora: undefined, sigue: undefined })
+  expect(validarBloque({ ...h[1], titulo: ' Clase ', dias: [3, 1, 3] })).toMatchObject({ titulo: 'Clase', dias: [1, 3] })
+  expect(() => validarBloque({ ...h[1], dias: [] })).toThrow(/día/)
+  expect(() => validarBloque({ ...h[1], fin: '08:00' })).toThrow(/Hasta/)
+})
+
+test('código de color propio de un proyecto', () => {
+  expect(['1a73e8', ' #1A73E8 ', '#18e', '#800244', '#12', 'rojo', ''].map(leerCodigo)).toEqual(['#1A73E8', '#1A73E8', '#1188EE', 'baya', null, null, null])
+  expect([codigoDe('baya'), codigoDe('#1A73E8'), codigoDe('ninguno')]).toEqual(['#800244', '#1A73E8', '#000000'])
+  expect(['#D4C10F', '#1A73E8', '#FFFFFF', '#FFF59D'].map(letraSobre)).toEqual(['#ffffff', '#ffffff', '#000000', '#000000'])
+  const d = { proyectos: [P] }
+  expect(validarProyecto({ ...P, color: '#1A73E8' }, d).color).toBe('#1A73E8')
+  expect(() => validarProyecto({ ...P, color: '#1a7' }, d)).toThrow()
+})
+
+test('eliminar un espacio se lleva lo suyo y se puede deshacer', () => {
+  const e = { ...ESPACIOS_INICIALES[1] }
+  const d = datos({ espacios: [ESPACIOS_INICIALES[0], e], proyectos: [P, { ...P, id: 'pu', espacio: 'u' }], actividades: [act('09:00', '10:00'), act('18:00', '20:00', { espacio: 'u', proyecto_id: 'pu' })], cronometro: { espacio: 'u', titulo: 'x', proyecto_id: null, inicio: '' } })
+  const c = quitarEspacio(d, 'u'), q = aplicarCambios(d, c)
+  expect([q.espacios.length, q.proyectos.length, q.actividades.length, q.cronometro]).toEqual([1, 1, 1, null])
+  const v = aplicarCambios(q, invertir(c)); expect([v.espacios.length, v.proyectos.length, v.actividades.length, v.cronometro]).toEqual([2, 2, 2, d.cronometro])
+  expect(() => validarEspacio({ ...e, nombre: ' trabajo ' }, d.espacios)).toThrow(/Ya tenés/)
+  expect(() => validarProyecto({ ...P, id: 'n', nombre: 'N', espacio: 'no' }, d)).toThrow(/ya no existe/)
 })
