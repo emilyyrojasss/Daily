@@ -10,6 +10,12 @@ export const errorAlVolver = vuelta.get('error_code') ?? vuelta.get('error')
 if (errorAlVolver) history.replaceState(null, '', location.pathname)
 export const supabase = url && clave ? createClient(url, clave) : null
 
+/** La app es de una sola persona: solo se puede crear cuenta mientras no exista ninguna. */
+export async function faltaCuenta(): Promise<boolean> {
+  const { data } = await supabase!.rpc('falta_cuenta')
+  return data === true
+}
+
 /** Google se activa desde el panel de Supabase; mientras tanto no se ofrece. */
 export async function hayGoogle(): Promise<boolean> {
   try {

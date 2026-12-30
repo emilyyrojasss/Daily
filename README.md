@@ -16,8 +16,8 @@ Para revisar el código: `npm test`, `npm run tipos` y `npm run build`.
 ## 1. Supabase
 
 1. Creá un proyecto en [supabase.com](https://supabase.com).
-2. En **Authentication > Sign In / Providers**, dejá activo Email y **desactivá el registro** de usuarios nuevos (*Allow new users to sign up*). Es lo que impide que otra persona se cree una cuenta.
-3. En **Authentication > Users > Add user**, creá tu usuario con correo y contraseña, y marcá *Auto Confirm User*.
+2. En **Authentication > Sign In / Providers**, dejá activo Email, permití el registro (*Allow new users to sign up*) y apagá *Confirm email*. La base de datos solo acepta **una cuenta**: después de la primera rechaza las demás.
+3. Abrí la app y creá tu cuenta ahí mismo. Cuando ya existe, la opción de crear cuenta desaparece.
 4. Conectá la carpeta y creá las tablas:
 
    ```bash
@@ -35,7 +35,7 @@ Nunca pongás la *secret key* ni la contraseña de la base de datos en este proy
 
 1. En [Google Cloud](https://console.cloud.google.com/auth/clients) creá un cliente OAuth de tipo **Web application**. En **Authorized redirect URIs** poné `https://TU-PROYECTO.supabase.co/auth/v1/callback`.
 2. En Supabase, **Authentication > Sign In / Providers > Google**: activalo y pegá ahí el Client ID y el Client Secret. El secreto nunca va en el código.
-3. El registro sigue cerrado: solo entra la cuenta de Google con el mismo correo de un usuario que ya existe. El botón aparece solo en la web cuando Google queda activado.
+3. Google también sirve para crear la cuenta, si todavía no hay. Después solo entra la cuenta de Google con ese mismo correo. El botón aparece solo en la web cuando Google queda activado.
 
 Después de esto no corrás `supabase config push` sin revisar: `config.toml` no incluye Google y lo podría apagar.
 

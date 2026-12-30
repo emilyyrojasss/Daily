@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { errorAlVolver, hayGoogle, supabase } from '../datos/supabase.ts'
+import { errorAlVolver, faltaCuenta, hayGoogle, supabase } from '../datos/supabase.ts'
 
 const LARGO = 10
-type Paso = 'entrar' | 'olvido' | 'nueva'
+type Paso = 'entrar' | 'crear' | 'olvido' | 'nueva'
 const TEXTOS: Record<Paso, [titulo: string, detalle: string, boton: string, ocupado: string]> = {
   entrar: ['¡Hola de nuevo!', 'Qué bueno verte por acá.', 'Entrar', 'Entrando…'],
+  crear: ['¡Hola!', `Creá tu cuenta. La contraseña lleva por lo menos ${LARGO} caracteres.`, 'Crear mi cuenta', 'Creando…'],
   olvido: ['Recuperar acceso', 'Te mandamos un enlace para poner una contraseña nueva.', 'Mandar enlace', 'Mandando…'],
   nueva: ['Contraseña nueva', `Usá por lo menos ${LARGO} caracteres.`, 'Guardar y entrar', 'Guardando…'],
 }
@@ -23,7 +24,7 @@ const Google = () => (
   </svg>
 )
 
-/** La puerta de la app. No hay registro abierto: la cuenta se crea una sola vez, desde Supabase. */
+/** La puerta de la app. La cuenta se crea una sola vez; después el registro queda cerrado (lo cuida la base de datos). */
 export function Sesion({ nueva = false, alTerminar }: { nueva?: boolean; alTerminar?: () => void }) {
   const [paso, setPaso] = useState<Paso>(nueva ? 'nueva' : 'entrar')
   const [correo, setCorreo] = useState(''), [clave, setClave] = useState(''), [ver, setVer] = useState(false)
@@ -32,6 +33,8 @@ export function Sesion({ nueva = false, alTerminar }: { nueva?: boolean; alTermi
   useEffect(() => { if (supabase) void hayGoogle().then((si) => { if (si) setGoogle(true) }) }, [])
   const [error, setError] = useState(() => (!errorAlVolver || nueva ? '' : errorAlVolver === 'signup_disabled' ? 'Esa cuenta de Google no tiene acceso. Usá el mismo correo de tu cuenta.' : errorAlVolver === 'access_denied' ? '' : errorAlVolver === 'otp_expired' ? 'Ese enlace ya venció. Pedí uno nuevo.' : 'No se pudo entrar con Google. Probá de nuevo.')), [aviso, setAviso] = useState(''), [ocupado, setOcupado] = useState(false)
   const [titulo, detalle, boton, ocupandose] = TEXTOS[paso]
+  const [sinCuenta, setSinCuenta] = useState(false)
+  useEffect(() => { if (supabase && !nueva) void faltaCuenta().then((si) => { if (si) { setSinCuenta(true); if (!errorAlVolver) setPaso((p) => (p === 'entrar' ? 'crear' : p)) } }) }, [nueva])
   const cambiar = (p: Paso) => { setPaso(p); setError(''); setAviso(''); setClave('') }
 
   async function conGoogle() {
@@ -52,13 +55,16 @@ export function Sesion({ nueva = false, alTerminar }: { nueva?: boolean; alTermi
     if (ocupado) return
     setError(''); setAviso('')
     if (!supabase) return setError('El acceso todavía no está activado: falta conectar Supabase.')
-    if (paso === 'nueva' && clave.length < LARGO) return setError(`La contraseña tiene que tener por lo menos ${LARGO} caracteres.`)
+    if ((paso === 'nueva' || paso === 'crear') && clave.length < LARGO) return setError(`La contraseña tiene que tener por lo menos ${LARGO} caracteres.`)
     setOcupado(true)
     const { error } = paso === 'entrar' ? await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave })
+      : paso === 'crear' ? await supabase.auth.signUp({ email: correo.trim(), password: clave })
       : paso === 'olvido' ? await supabase.auth.resetPasswordForEmail(correo.trim(), { redirectTo: location.origin })
       : await supabase.auth.updateUser({ password: clave })
     setOcupado(false)
+    if (error && paso === 'crear' && (error.code === 'signup_disabled' || error.code === 'user_already_exists' || /database error/i.test(error.message))) { setSinCuenta(false); cambiar('entrar'); return setError('Ya existe una cuenta. Entrá con ella.') }
     if (error) return setError(error.code === 'invalid_credentials' ? 'El correo o la contraseña no coinciden. Revisalos y probá de nuevo.'
+      : error.code === 'email_address_invalid' || error.code === 'validation_failed' ? 'Ese correo no es válido. Revisalo.'
       : error.code === 'same_password' ? 'Esa ya es tu contraseña. Escribí una distinta.'
       : error.code === 'weak_password' ? 'Esa contraseña es muy fácil de adivinar. Probá con una más larga.'
       : error.status === 429 ? 'Hubo muchos intentos seguidos. Esperá unos minutos y probá de nuevo.'
@@ -70,15 +76,17 @@ export function Sesion({ nueva = false, alTerminar }: { nueva?: boolean; alTermi
   return (
     <Puerta titulo={titulo} detalle={detalle}>
       <form onSubmit={enviar}>
-        {google && paso === 'entrar' && <><button type="button" className="boton con-google" disabled={ocupado} onClick={() => void conGoogle()}><Google />Continuar con Google</button><p className="o-bien">o con tu correo</p></>}
+        {google && (paso === 'entrar' || paso === 'crear') && <><button type="button" className="boton con-google" disabled={ocupado} onClick={() => void conGoogle()}><Google />Continuar con Google</button><p className="o-bien">o con tu correo</p></>}
         {paso !== 'nueva' && <label className="campo"><span>Correo</span><input type="email" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)} /></label>}
         {paso !== 'olvido' && <div className="campo"><label htmlFor="clave">Contraseña</label><div className="clave">
-          <input id="clave" type={ver ? 'text' : 'password'} autoComplete={paso === 'nueva' ? 'new-password' : 'current-password'} required value={clave} onChange={(e) => setClave(e.target.value)} />
+          <input id="clave" type={ver ? 'text' : 'password'} autoComplete={paso === 'nueva' || paso === 'crear' ? 'new-password' : 'current-password'} required value={clave} onChange={(e) => setClave(e.target.value)} />
           <button type="button" className="enlace" aria-pressed={ver} aria-label="Mostrar la contraseña" onClick={() => setVer(!ver)}>{ver ? 'Ocultar' : 'Ver'}</button></div></div>}
         {error && <p className="error" role="alert">{error}</p>}
         {aviso && <p className="listo-aviso" role="status">{aviso}</p>}
         <button className="boton" disabled={ocupado}>{ocupado ? ocupandose : boton}</button>
         {paso === 'entrar' && <button type="button" className="enlace" onClick={() => cambiar('olvido')}>Olvidé mi contraseña</button>}
+        {paso === 'entrar' && sinCuenta && <button type="button" className="enlace" onClick={() => cambiar('crear')}>Crear mi cuenta</button>}
+        {paso === 'crear' && <button type="button" className="enlace" onClick={() => cambiar('entrar')}>Ya tengo cuenta</button>}
         {paso === 'olvido' && <button type="button" className="enlace" onClick={() => cambiar('entrar')}>Volver a entrar</button>}
       </form>
     </Puerta>

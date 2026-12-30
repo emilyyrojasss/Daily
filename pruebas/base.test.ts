@@ -20,6 +20,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to authenticated; create publication supabase_realtime;
     insert into auth.users values ('${A}', 'a@x.com'), ('${B}', 'b@x.com');`)
   for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
+  await db.exec('alter table auth.users disable trigger my_daily_una_cuenta') // aquí se necesitan varias personas para probar que no se mezclan
   await como(A)
   await guardar([
     { tabla: 'proyectos', antes: null, despues: { id: P, nombre: 'Uno', color: 'baya' } },

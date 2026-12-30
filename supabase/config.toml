@@ -1,15 +1,15 @@
 project_id = "my-daily"
 
 [auth]
-# Uso personal: el registro queda cerrado. El usuario se crea desde el panel de Supabase.
-enable_signup = false
+# Uso personal: solo cabe una cuenta. Lo cuida el disparador my_daily_una_cuenta en la base de datos.
+enable_signup = true
 site_url = "https://daily.emilyyrojasss.com"
 additional_redirect_urls = ["https://daily.emilyyrojasss.com/", "http://localhost:5173", "http://localhost:5173/"]
 minimum_password_length = 10
 
 [auth.email]
-enable_signup = true # deja entrar con correo; crear cuentas sigue cerrado arriba
-enable_confirmations = true
+enable_signup = true
+enable_confirmations = false # solo se crea una cuenta, y el correo gratis de Supabase no llega a cualquier dirección
 max_frequency = "1m0s"
 otp_length = 8
 
