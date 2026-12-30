@@ -7,13 +7,13 @@ import { pintura } from '../lib/color.ts'
 import { enRango, horasCortas, totalMin } from '../lib/horas.ts'
 import { FormEspacio } from './FormEspacio.tsx'
 
-/** Lo primero que se ve: en qué parte se va a trabajar. Aquí también se crean, cambian y eliminan los espacios. */
-export function ElegirEspacio({ todo, hoy, alElegir, guardar }: { todo: Datos; hoy: string; alElegir: (e: Espacio) => void; guardar: (c: Cambio[], mensaje?: string) => Promise<void> }) {
+/** Los espacios: se entra a uno, o se crean, cambian y eliminan. */
+export function ElegirEspacio({ todo, hoy, alElegir, alVolver, guardar }: { todo: Datos; hoy: string; alVolver?: () => void; alElegir: (e: Espacio) => void; guardar: (c: Cambio[], mensaje?: string) => Promise<void> }) {
   const [editando, setEditando] = useState<EspacioDato | 'nuevo' | null>(null)
   const s = semanaDe(hoy), andando = todo.cronometro?.espacio, n = todo.espacios.length
   return (
     <main className="elegir">
-      <header><div><p className="gris">{mayuscula(fechaLarga(hoy))}</p><h1>¿En qué vas a trabajar?</h1></div><button className="boton borde elegir-nuevo" onClick={() => setEditando('nuevo')}>+ Nuevo espacio</button></header>
+      <header><div><p className="gris">{mayuscula(fechaLarga(hoy))}</p><h1>Tus espacios</h1></div><div className="elegir-botones"><button className="boton borde elegir-nuevo" onClick={() => setEditando('nuevo')}>+ Nuevo espacio</button>{alVolver && <button className="boton" onClick={alVolver}>Volver</button>}</div></header>
       <div className={`elegir-lista${n > 3 ? ' muchos' : ''}`} style={{ '--n': n === 4 ? 2 : Math.min(n, 3) } as CSSProperties}>
         {todo.espacios.map((x) => {
           const d = soloEspacio(todo, x.id), faltan = d.pendientes.filter((p) => !p.hecho)

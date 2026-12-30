@@ -164,7 +164,7 @@ function piezas(texto: string, hoy: string, proyectos: Proyecto[]): Pieza[] {
     }
     const v = VINETA.exec(linea), espacio = /^\s*/.exec(linea)![0].length
     linea = linea.replace(VINETA, '').trim()
-    const solo = linea.replace(/\s*:$/, ''), f = leerFecha(solo, hoy)
+    const solo = linea.replace(/\s*:$/, ''), f = leerFecha(solo, hoy) ?? leerFecha(linea.replace(TOTAL, ''), hoy) // «Lunes 28 de diciembre: 6 horas»
     if (!linea || /^total\b/i.test(linea)) continue
     if (f) { fecha = f; modo = proyecto = ultima = null; continue }
     if (modoDe(solo)) { modo = modoDe(solo); ultima = null; continue }
@@ -178,10 +178,22 @@ function piezas(texto: string, hoy: string, proyectos: Proyecto[]): Pieza[] {
     sangria = espacio
     const casilla = v?.[1] ?? v?.[2], x: Partial<Pieza> = casilla ? { modo: casilla === ' ' ? 'pendiente' : 'listo' } : {}
     linea = normalizar(linea)
-    if (lista && !/[.;]\s+\S/.test(linea) && linea.length < 160 && [...linea.matchAll(re(RANGO, 'giu'))].length < 2) poner(linea, x)
+    const rangos = [...linea.matchAll(re(RANGO, 'giu'))].length
+    // Un renglón con su hora es una sola tarea. Un párrafo («Diseñé esto. Revisé aquello») sí se divide.
+    const deUna = rangos < 2 && (conHora && /^\d/.test(cruda.trim().replace(VINETA, '')) ? (lista || rangos === 1 && /:\d/.test(linea)) && !re(HASTA).test(linea)
+      : lista && (!/[.;]\s+\S/.test(linea) ? linea.length < 160 : !re(`[.;]\\s+${VERBO}`).test(linea)))
+    if (deUna) { const c = (x.modo ?? modo) === 'pendiente' || PENDIENTE.test(linea) ? { frase: linea, nota: '' } : conNota(linea, proyectos); poner(c.frase, { ...x, nota: c.nota }) }
     else for (const q of frases(linea)) poner(q, x)
   }
   return l
+}
+
+const TOTAL = re(`\\s*[:(,–—-]+\\s*(?:total:?\\s*)?${CANTIDAD}(?:\\s+en total)?\\s*\\)?\\.?\\s*$`)
+/** En «Ajustes visuales: dock y tarjetas» o «Diseño de posts. Se empezó la grilla», lo primero es la tarea y el resto, su nota. */
+function conNota(linea: string, proyectos: Proyecto[]): { frase: string; nota: string } {
+  const r = re(`^\\s*${RANGO}\\s*`).exec(linea)?.[0] ?? '', t = linea.slice(r.length)
+  const m = /^([^:.]{3,80}):\s+(\S.*)$/su.exec(t) ?? /^(.{3,}?)\.\s+(\S.*)$/su.exec(t) ?? /^(.{12,}?),\s+((?:para|porque|donde|incluid[oa]s?|sobre todo)\s.*)$/su.exec(t)
+  return m && !proyectos.some((p) => simple(p.nombre) === simple(m[1])) ? { frase: r + m[1], nota: m[2] } : { frase: linea, nota: '' }
 }
 
 const DESCANSO = /^(?:descanso|receso|pausa|break|libre|sin nada|nada)(?!\p{L})/iu, CIERRE = /^(?:fin|salida|salí|terminé|cierre)(?: del? (?:día|trabajo|brete))?$/iu
@@ -221,14 +233,14 @@ export function dividir(texto: string, hoy: string, proyectos: Proyecto[], ultim
       t = limpiar(t.trim().replace(PENDIENTE, ''))
       if (horas) t += `, de ${aHora(horas[0])} a ${aHora(horas[1])}`
     }
-    const pr = buscarProyecto(t, proyectos), proyecto = pr?.p ?? z.proyecto
+    const pr = buscarProyecto(t, proyectos), proyecto = pr?.p ?? z.proyecto ?? buscarProyecto(z.nota, proyectos)?.p
     if (pr) {
       t = t.replace(pr.dicho, pr.p.nombre)
       const sinPrefijo = t.startsWith(pr.p.nombre) && /^\s*[:–—-]\s*(\S.*)$/u.exec(t.slice(pr.p.nombre.length)) // «A3Sports: diseño de posts»
       if (sinPrefijo) t = sinPrefijo[1]
     }
     const proceso = z.modo === 'proceso' || (!z.modo && /(?<!\p{L})(?:todavía|sigo|estoy|en proceso|empecé|a medias|no (?:lo |la |los |las )?terminé|avancé)(?!\p{L})/iu.test(t))
-    t = limpiar(t.replace(/[\s,(–—-]*(?:y\s+)?(?:todavía\s+)?(?:está\s+)?(?:en proceso|a medias)\)?$/iu, '').replace(/\s*[(–—-]+\s*(?:terminad|list|hech)[oa]\)?$/iu, ''))
+    t = limpiar(t.replace(/[\s,(–—-]*(?:y\s+)?(?:todavía\s+)?(?:está\s+)?(?:en proceso|a medias)\)?$/iu, '').replace(/\s*[(–—-]+\s*(?:terminad|list|hech)[oa]\)?$/iu, '').replace(/\s*\.+$/, ''))
     if (!t) continue
     const titulo = mayuscula(resumir(t)), detalle = titulo.length < t.length ? mayuscula(t) : ''
     if (horas && !pendiente) previo = horas[1]

@@ -1,8 +1,8 @@
 project_id = "my-daily"
 
 [auth]
-# Uso personal: solo cabe una cuenta. Lo cuida el disparador my_daily_una_cuenta en la base de datos.
-enable_signup = true
+# Uso personal: la cuenta ya existe y el registro quedó cerrado. Además, el disparador my_daily_una_cuenta no deja crear otra.
+enable_signup = false
 site_url = "https://daily.emilyyrojasss.com"
 additional_redirect_urls = ["https://daily.emilyyrojasss.com/", "http://localhost:5173", "http://localhost:5173/"]
 minimum_password_length = 10

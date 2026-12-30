@@ -30,13 +30,14 @@ const LLAVE = 'my-daily-espacio'
 
 export function App({ almacen, datos: crudo }: { almacen: Almacen; datos: Datos }) {
   const todo = useMemo(() => ({ ...crudo, espacios: [...crudo.espacios].sort((a, b) => a.creado.localeCompare(b.creado)) }), [crudo])
-  // Se recuerda mientras la ventana siga abierta: al abrir la app de nuevo, se vuelve a elegir.
   const [guardado, setEspacio] = useState<Espacio | null>(() => sessionStorage.getItem(LLAVE))
-  const esp = todo.espacios.find((e) => e.id === guardado), espacio = esp?.id ?? null // si se eliminó, se vuelve a elegir
+  // Se entra directo al perfil; el espacio se cambia desde la bitácora o la agenda. Si se eliminó, se usa el primero.
+  const esp = todo.espacios.find((e) => e.id === guardado) ?? todo.espacios[0], espacio = esp?.id ?? null
+  const [gestionando, setGestionando] = useState(false)
   useEffect(() => { if (espacio) sessionStorage.setItem(LLAVE, espacio); else sessionStorage.removeItem(LLAVE) }, [espacio])
   const datos = useMemo(() => (espacio ? soloEspacio(todo, espacio) : todo), [todo, espacio])
   const [hoy, setHoy] = useState(() => fechaDe()), [hora, setHora] = useState(() => horaDe())
-  const [pestana, setPestana] = useState<Pestana>('semana')
+  const [pestana, setPestana] = useState<Pestana>('perfil')
   const [filtro, setFiltro] = useState('')
   const [modo, setModo] = useState<Modo>(() => (matchMedia('(max-width: 699px)').matches ? 'dia' : 'semana'))
   const [fecha, setFecha] = useState(hoy), [mes, setMes] = useState(hoy)
@@ -79,8 +80,8 @@ export function App({ almacen, datos: crudo }: { almacen: Almacen; datos: Datos 
   useEffect(() => {
     const actualizar = registerSW({ onNeedRefresh: () => acciones.avisar({ mensaje: 'Hay una versión nueva de My Daily.', accion: 'Actualizar', alTocar: () => void actualizar(true) }) })
   }, [acciones])
-  const abrir = (e: Espacio | null) => { setFiltro(''); setEspacio(e); scrollTo(0, 0) }
-  if (!espacio || !esp) return <><ElegirEspacio todo={todo} hoy={hoy} guardar={acciones.guardar} alElegir={(e) => { setPestana('semana'); abrir(e) }} /><Avisos avisos={avisos} quitar={quitarAviso} /></>
+  const abrir = (e: Espacio | null) => { setFiltro(''); if (e) setEspacio(e); setGestionando(!e); scrollTo(0, 0) }
+  if (gestionando || !espacio || !esp) return <><ElegirEspacio todo={todo} hoy={hoy} guardar={acciones.guardar} alElegir={(e) => { setPestana('semana'); abrir(e) }} alVolver={espacio ? () => setGestionando(false) : undefined} /><Avisos avisos={avisos} quitar={quitarAviso} /></>
   const ctx: Contexto = { ...acciones, espacio, esp, datos, todo, portada, hoy, hora }
   // El calendario de la bitácora es el mismo, pero solo con lo que ya se hizo.
   const conCalendario = pestana === 'calendario' || pestana === 'hecho', soloHecho: Contexto = { ...ctx, datos: { ...datos, eventos: [], pendientes: [] } }
@@ -104,7 +105,7 @@ export function App({ almacen, datos: crudo }: { almacen: Almacen; datos: Datos 
         <div className="contenido">
           {/* Oculto, no quitado: así no se pierde lo que ya se había escrito. */}
           <div hidden={pestana !== 'bitacora' && !todo.cronometro}><Cronometro /></div>
-          {pestana === 'semana' && <AvisoDelDia />}
+          {(pestana === 'perfil' || pestana === 'semana') && <AvisoDelDia />}
           <main className={conCalendario ? 'cuerpo calendario' : 'cuerpo'}>
             {pestana === 'semana' && <MiSemana ir={ir} />}
             {pestana === 'bitacora' && <Bitacora ir={ir} verProyecto={(id) => { ir('historial'); setFiltro(id) }} />}

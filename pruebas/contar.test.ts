@@ -62,3 +62,25 @@ test('varios días, proyectos y pendientes en un solo texto', () => {
 test('no confunde cantidades con horas', () => {
   expect(ver('Leí las páginas 10-20\nDiseñé 3 posts\nRevisé los capítulos 3 a 5')).toEqual([['Leí las páginas 10-20', '', null], ['Diseñé 3 posts', '', null], ['Revisé los capítulos 3 a 5', '', null]])
 })
+test('bitácora pegada: días con total, una tarea por renglón y el resto en la nota', () => {
+  const t = `Lunes 28 de diciembre: 6 horas
+
+9:00 – 12:00 Dibujo de portadas de la revista de Vibinet (en proceso). Se empezó con el bosquejo: 4 opciones, incluidas las de color.
+14:00 – 16:00 Lectura completa del manual. Se marcaron dudas, sobre todo del capítulo dos.
+16:00 – 17:00 Lista de compras de Vibinet, para ordenar los materiales y ver mejor los gastos.
+
+Martes 29 de diciembre (1 h 45 min)
+
+10:30 – 11:00 Correos y llamadas.
+11:30 – 12:00 Taller: repaso de "Color" y "Forma".
+13:00 – 13:15 Presentación (borrador): portada, índice y cierre.
+Orden del estudio: estantes y cajas.
+Correos`
+  expect(dividir(t, '2026-12-30', P).map((x) => [x.fecha!.slice(8), x.inicio && `${x.inicio}-${x.fin}`, x.titulo, x.estado, x.nota])).toEqual([
+    ['28', '09:00-12:00', 'Dibujo de portadas de la revista de Vibinet', 'proceso', 'Se empezó con el bosquejo: 4 opciones, incluidas las de color.'],
+    ['28', '14:00-16:00', 'Lectura completa del manual', 'listo', 'Se marcaron dudas, sobre todo del capítulo dos.'],
+    ['28', '16:00-17:00', 'Lista de compras de Vibinet', 'listo', 'Para ordenar los materiales y ver mejor los gastos.'],
+    ['29', '10:30-11:00', 'Correos y llamadas', 'listo', ''], ['29', '11:30-12:00', 'Taller', 'listo', 'Repaso de "Color" y "Forma".'],
+    ['29', '13:00-13:15', 'Presentación (borrador)', 'listo', 'Portada, índice y cierre.'], ['29', '', 'Orden del estudio', 'listo', 'Estantes y cajas.'], ['29', '', 'Correos', 'listo', '']])
+  expect(ver('Lunes\nDiseñé los posts. Revisé la app. Contesté correos.')).toHaveLength(3)
+})

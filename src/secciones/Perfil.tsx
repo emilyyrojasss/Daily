@@ -165,6 +165,7 @@ function Metas({ mes }: { mes: string }) {
             <button className="pf-meta" aria-label={`Editar meta: ${m.texto}`} onClick={() => planear({ tipo: 'meta', original: m })}><span>{m.texto}</span></button>
             {m.objetivo && !m.hecha && <button className="mas" title="Sumar 1" aria-label={`Sumar 1 a ${m.texto}`} onClick={() => { const avance = Math.min(m.objetivo!, m.avance + 1); void poner(m, { avance, hecha: avance >= m.objetivo! }) }}>+1</button>}
             {m.objetivo && <span className="pf-cuenta">{numeroTexto(m.avance)} de {numeroTexto(m.objetivo)}</span>}
+            <button className="pf-quitar" title="Quitar" aria-label={`Quitar meta: ${m.texto}`} onClick={() => void intentar([{ tabla: 'metas', antes: m, despues: null }], 'Meta eliminada.')}>✕</button>
           </li>
         ))}</ul>
         <form className="plan-rapido" onSubmit={agregar}><input aria-label="Nueva meta" placeholder="Agregar una meta" maxLength={200} value={texto} onChange={(e) => { setTexto(e.target.value); setError('') }} /><button className="mas" aria-label="Agregar meta" title="Agregar">+</button></form>
