@@ -595,3 +595,50 @@ button.casilla:hover span { text-decoration: underline; } .casilla:disabled { op
 .panel-cabeza h2 .gris { font: 400 var(--t-cuerpo)/1.2 var(--texto); margin-left: 6px; }
 /* La semana mantiene su tamaño: si hoy hay mucho, se desliza la lista. */
 @media (min-width: 1180px) { .dos .semana .barras { height: 328px; min-height: 0; } .dos .dia-lista { flex: 1 1 0; height: 0; min-height: 0; overflow-y: auto; align-content: start; padding-right: 8px; } }
+
+/* ——— Ajustes para cada pantalla ——— */
+.panel-cabeza .boton, .panel-cabeza .enlace { white-space: nowrap; flex: none; }
+.barra h2 { flex: 1 1 130px; min-width: 0; } .barra-mover { flex: none; }
+.clave .enlace { min-width: 44px; text-align: right; }
+/* «Sin hora» tapa todo su alto, para que las fichas no se asomen al deslizar. */
+.eje-franja { align-self: stretch; display: flex; align-items: center; }
+/* Al tocar no hay «pasar por encima»: si no, la tarjeta queda agrandada. */
+@media (hover: none) { .carpeta:hover, .elegir-uno:hover { scale: none; } }
+/* La muesca y la barra de inicio del teléfono. */
+:root { --abajo: max(12px, env(safe-area-inset-bottom)); --lado: max(clamp(16px, 4vw, 56px), calc((100% - 1320px) / 2), env(safe-area-inset-left), env(safe-area-inset-right)); }
+.menu { top: max(12px, env(safe-area-inset-top)); }
+@media (max-width: 1019px) {
+  .menu nav { bottom: var(--abajo); } .chat-boton { bottom: calc(var(--abajo) + 84px) !important; right: max(14px, env(safe-area-inset-right)); } .avisos { bottom: calc(var(--abajo) + 76px); }
+}
+/* En tablet la semana cabe entera, sin deslizar. */
+@media (min-width: 700px) and (max-width: 1019px) {
+  .horario { min-width: 0; } .horario:not(.uno) .bloque { padding: 5px 3px; font-size: var(--t-chico); } .horario:not(.uno) .visto { display: none; }
+}
+@media (max-width: 859px) { .carpeta-sueltas:nth-child(odd) { grid-column: 1 / -1; } .carpeta-sueltas .carpeta-arriba { flex-wrap: wrap; gap: 4px 12px; } }
+@media (max-width: 699px) {
+  .menu { top: max(8px, env(safe-area-inset-top)); }
+  .barra h2 { font-size: 20px; } .portada { padding-inline: var(--lado); }
+  .panel-cabeza:has(.pf-enlaces) { flex-wrap: wrap; gap: 0 12px; }
+  .rep-cifras { grid-template-columns: repeat(3, auto); justify-content: space-between; } .rep-cifras b { font-size: clamp(30px, 10vw, 44px); }
+  .opciones.tonos { grid-template-columns: repeat(6, minmax(0, 48px)); } .tonos .opcion.color span { width: 100%; height: auto; aspect-ratio: 1; }
+}
+/* Celulares angostos: el menú de arriba deja solo el «&», y abajo todo cabe parejo. */
+@media (max-width: 400px) {
+  .menu-marca { padding: 0; width: 44px; margin-left: -3px; } .menu-marca span { display: none; }
+  .menu nav { width: calc(100vw - 24px); } .menu nav button { flex: 1; width: auto; min-width: 0; }
+}
+@media (max-width: 359px) {
+  .partes { gap: 14px; } .partes button { font-size: 15px; }
+  .rep-hoja { padding: 16px; } .rep-cifras { gap: 8px; font-size: 15px; } .rep-cifras b { font-size: 28px; } .rep-barras li { grid-template-columns: 92px minmax(0, 1fr) 48px; gap: 8px; font-size: 15px; }
+  .carpeta b { font-size: 17px; hyphens: auto; -webkit-hyphens: auto; }
+  .carpeta-arriba .numero { font-size: 22px; } .notita { padding: 22px 20px; } .notita.c-oliva { padding-right: 44px; }
+}
+/* Celular acostado: menús más bajos para que quede espacio. */
+@media (max-height: 500px) and (max-width: 1019px) {
+  .menu { position: relative; top: 0; }
+  .menu nav button { width: 60px; min-height: 44px; } .menu nav button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chat-boton { bottom: var(--abajo) !important; width: 52px; height: 52px; } .avisos { bottom: calc(var(--abajo) + 64px); }
+  .contar textarea:not(.contar-nota) { height: 130px; } .contenido { padding-bottom: 110px; }
+  .sesion-hoja > header { padding-block: 18px; } .sesion-marca { height: 44px; width: 44px; margin-bottom: 8px; } .sesion h1 { font-size: 34px; }
+}
+.horario:not(.uno) .franja-dia .ficha { padding-inline: 3px; }
